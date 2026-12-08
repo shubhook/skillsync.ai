@@ -9,16 +9,23 @@ const MAX_TOASTS = 3;
 
 interface Toast extends ToastOptions {
   id: string;
+  leaving?: boolean;
 }
+
+const EXIT_MS = 160;
 
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [toasts, setToasts] = useState<Toast[]>([]);
   const timers = useRef(new Map<string, number>());
 
+  // Plays the exit, then removes the toast.
   const dismiss = useCallback((id: string) => {
     window.clearTimeout(timers.current.get(id));
-    timers.current.delete(id);
-    setToasts((prev) => prev.filter((t) => t.id !== id));
+    setToasts((prev) => prev.map((t) => (t.id === id ? { ...t, leaving: true } : t)));
+    timers.current.set(id, window.setTimeout(() => {
+      timers.current.delete(id);
+      setToasts((prev) => prev.filter((t) => t.id !== id));
+    }, EXIT_MS));
   }, []);
 
   const toast = useCallback((options: ToastOptions) => {
@@ -39,12 +46,12 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       <div
         role="status"
         aria-live="polite"
-        className="pointer-events-none fixed inset-x-0 bottom-28 z-[60] flex flex-col items-center gap-2 px-4 lg:bottom-6 lg:items-end lg:px-6"
+        className="pointer-events-none fixed inset-x-0 bottom-[calc(7rem+env(safe-area-inset-bottom,0px))] z-[60] flex flex-col items-center gap-2 px-4 lg:bottom-[calc(1.5rem+env(safe-area-inset-bottom,0px))] lg:items-end lg:px-6"
       >
         {toasts.map((t) => (
           <div
             key={t.id}
-            className={`pointer-events-auto flex w-full max-w-sm items-center gap-2 rounded-mid border bg-surface py-2 pl-4 pr-2 text-[13px] shadow-pop animate-toast-in ${
+            className={`pointer-events-auto flex w-full max-w-sm items-center gap-2 rounded-mid border bg-surface py-2 pl-4 pr-2 text-[13px] shadow-pop ${t.leaving ? 'pointer-events-none animate-toast-out' : 'animate-toast-in'} ${
               t.tone === 'error' ? 'border-danger/40 text-danger' : 'border-border text-fg'
             }`}
           >

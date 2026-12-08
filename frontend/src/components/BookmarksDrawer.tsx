@@ -21,6 +21,18 @@ export default function BookmarksDrawer({ open, onClose }: BookmarksDrawerProps)
   const toast = useToast();
   const panelRef = useRef<HTMLDivElement>(null);
   const [filter, setFilter] = useState<BookmarkStatus | 'all'>('all');
+  // Stays mounted for the exit animation after `open` turns false.
+  const [mounted, setMounted] = useState(open);
+  const closing = mounted && !open;
+
+  useEffect(() => {
+    if (open) {
+      setMounted(true);
+      return;
+    }
+    const timer = window.setTimeout(() => setMounted(false), 200);
+    return () => window.clearTimeout(timer);
+  }, [open]);
 
   // Lock page scroll, focus the panel, and give focus back to the opener on close.
   useEffect(() => {
@@ -35,7 +47,7 @@ export default function BookmarksDrawer({ open, onClose }: BookmarksDrawerProps)
     };
   }, [open]);
 
-  if (!open) return null;
+  if (!mounted && !open) return null;
 
   const onKeyDown = (e: KeyboardEvent) => {
     if (e.key === 'Escape') {
@@ -64,7 +76,7 @@ export default function BookmarksDrawer({ open, onClose }: BookmarksDrawerProps)
   const clearAll = () => {
     const previous = bookmarks;
     clearAllBookmarks();
-    toast({ message: `Removed ${previous.length} bookmarks`, action: { label: 'Undo', onClick: () => restoreBookmarks(previous) } });
+    toast({ message: `Removed ${previous.length} ${previous.length === 1 ? 'bookmark' : 'bookmarks'}`, action: { label: 'Undo', onClick: () => restoreBookmarks(previous) } });
   };
 
   const remove = (id: string) => {
@@ -84,29 +96,30 @@ export default function BookmarksDrawer({ open, onClose }: BookmarksDrawerProps)
   ];
 
   return (
-    <div className="fixed inset-0 z-50" onKeyDown={onKeyDown}>
-      <div className="absolute inset-0 bg-black/40 animate-fade-in" onClick={onClose} aria-hidden="true" />
+    // While closing, the drawer ignores input so a fast second click lands on the page.
+    <div className={`fixed inset-0 z-50 ${closing ? 'pointer-events-none' : ''}`} onKeyDown={onKeyDown} inert={closing}>
+      <div className={`absolute inset-0 bg-black/40 ${closing ? 'animate-fade-out' : 'animate-fade-in'}`} onClick={onClose} aria-hidden="true" />
       <div
         ref={panelRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="bookmarks-title"
-        className="absolute inset-y-0 right-0 flex w-full max-w-xl flex-col border-l border-border bg-bg shadow-pop animate-slide-in"
+        className={`absolute inset-y-0 right-0 flex w-full max-w-xl flex-col border-l border-border bg-bg pr-[env(safe-area-inset-right,0px)] pt-[env(safe-area-inset-top,0px)] shadow-pop ${closing ? 'animate-slide-out' : 'animate-slide-in'}`}
       >
-        <div className="flex items-center justify-between gap-4 px-5 pb-3 pt-4">
-          <div>
+        <div className="flex items-center justify-between gap-3 px-5 pb-3 pt-4">
+          <div className="min-w-0">
             <h2 id="bookmarks-title" className="text-[17px] font-medium text-fg">Bookmarks</h2>
             <p className="text-[13px] text-muted">
               {bookmarks.length} {bookmarks.length === 1 ? 'project' : 'projects'}
             </p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-none items-center gap-2">
             {bookmarks.length > 0 && (
               <>
-                <Action variant="ghost" onClick={exportMarkdown}>
-                  <DownloadIcon className="h-4 w-4 text-muted" /> Export
+                <Action variant="ghost" onClick={exportMarkdown} aria-label="Export as Markdown" className="max-sm:w-8 max-sm:px-0">
+                  <DownloadIcon className="h-4 w-4 text-muted" /> <span className="max-sm:hidden">Export</span>
                 </Action>
-                <Action variant="ghost" onClick={clearAll}>Clear all</Action>
+                <Action variant="ghost" onClick={clearAll} className="whitespace-nowrap">Clear all</Action>
               </>
             )}
             <Action variant="icon" onClick={onClose} aria-label="Close bookmarks" title="Close">
@@ -116,7 +129,7 @@ export default function BookmarksDrawer({ open, onClose }: BookmarksDrawerProps)
         </div>
 
         {bookmarks.length > 0 && (
-          <div className="border-b border-border px-5 pb-4">
+          <div className="overflow-x-auto overscroll-x-contain border-b border-border px-5 pb-4">
             <Segmented
               label="Filter by status"
               hideLabel
@@ -128,7 +141,7 @@ export default function BookmarksDrawer({ open, onClose }: BookmarksDrawerProps)
           </div>
         )}
 
-        <div className="flex-1 overflow-y-auto p-5">
+        <div className="flex-1 overflow-y-auto overscroll-contain p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))]">
           {bookmarks.length === 0 ? (
             <div className="flex h-full flex-col items-center justify-center text-center">
               <BookmarkIcon className="mb-3 h-6 w-6 text-faint" />

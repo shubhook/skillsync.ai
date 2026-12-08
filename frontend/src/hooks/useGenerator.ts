@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { generateProjects, GenerateError } from '../lib/api';
 import { newId } from '../lib/bookmarks';
+import { activeFixture } from '../dev/fixtures';
 import type { Batch, Preferences, Project, RefineDirection, ResultProject, Tech } from '../types';
 
 const SESSION_KEY = 'skillsync_batches';
@@ -9,6 +10,10 @@ const MAX_EXCLUDED_TITLES = 30;
 
 // Batches survive a refresh but not a new tab, so old ideas don't pile up forever.
 function loadBatches(): Batch[] {
+  if (import.meta.env.DEV) {
+    const fixture = activeFixture();
+    if (fixture) return fixture.batches;
+  }
   try {
     const parsed: unknown = JSON.parse(sessionStorage.getItem(SESSION_KEY) ?? '[]');
     return Array.isArray(parsed)
@@ -36,10 +41,15 @@ export function useGenerator() {
   // Project id -> direction for cards with a refinement in flight.
   const [refining, setRefining] = useState<Record<string, RefineDirection>>({});
   const [error, setError] = useState<string | null>(null);
+  // A failed refinement is reported as a toast (an overlay), not the inline banner, so the
+  // cards the user is reading don't move when the failure arrives a few seconds later.
+  const [refineError, setRefineError] = useState<{ id: string; message: string } | null>(null);
   // Bumped after each finished batch so the results area can announce it and move focus.
   const [completedCount, setCompletedCount] = useState(0);
 
   useEffect(() => {
+    // Fixture data must not overwrite the real session.
+    if (import.meta.env.DEV && activeFixture()) return;
     try {
       sessionStorage.setItem(SESSION_KEY, JSON.stringify(batches));
     } catch {
@@ -76,7 +86,6 @@ export function useGenerator() {
     const batch = batches.find((b) => b.id === batchId);
     if (!batch || refining[project.id]) return;
     setRefining((prev) => ({ ...prev, [project.id]: direction }));
-    setError(null);
     try {
       const [variation] = await generateProjects({
         techs: batch.techs,
@@ -95,7 +104,7 @@ export function useGenerator() {
         return { ...b, projects };
       }));
     } catch (err) {
-      setError(errorMessage(err));
+      setRefineError({ id: newId(), message: errorMessage(err) });
       console.error(err);
     } finally {
       setRefining((prev) => {
@@ -126,6 +135,7 @@ export function useGenerator() {
     pending,
     refining,
     error,
+    refineError,
     dismissError: () => setError(null),
     completedCount,
     generate,

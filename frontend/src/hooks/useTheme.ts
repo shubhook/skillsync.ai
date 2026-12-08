@@ -29,6 +29,15 @@ export function useTheme() {
     return () => media.removeEventListener('change', onChange);
   }, []);
 
+  // The status bar and browser chrome take their color from theme-color. index.html has one per
+  // OS scheme; when the user overrides the theme, point both at the header color in use.
+  useEffect(() => {
+    const color = dark ? '#151514' : '#f8f7f5';
+    document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]').forEach((meta) => {
+      meta.content = preference === 'system' ? meta.dataset.color ?? meta.content : color;
+    });
+  }, [dark, preference]);
+
   // index.html sets the class before first paint; this keeps it in sync afterwards.
   useEffect(() => {
     const root = document.documentElement;

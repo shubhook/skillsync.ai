@@ -1,4 +1,4 @@
-import { KeyboardEvent, useId, useMemo, useRef, useState } from 'react';
+import { KeyboardEvent, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { CATEGORY_LABELS } from '../data/catalog';
 import { addTech, findCatalogTech, MAX_TECH_LENGTH, MAX_TECHS, normalizeTechName, searchCatalog } from '../lib/stack';
 import type { Tech } from '../types';
@@ -21,6 +21,31 @@ export default function StackPicker({ techs, onChange }: StackPickerProps) {
   const [open, setOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
   const [message, setMessage] = useState('');
+  const pointerDown = useRef(false);
+
+  useEffect(() => {
+    const down = () => { pointerDown.current = true; };
+    const up = () => { pointerDown.current = false; };
+    document.addEventListener('pointerdown', down, true);
+    document.addEventListener('pointerup', up, true);
+    document.addEventListener('pointercancel', up, true);
+    return () => {
+      document.removeEventListener('pointerdown', down, true);
+      document.removeEventListener('pointerup', up, true);
+      document.removeEventListener('pointercancel', up, true);
+    };
+  }, []);
+
+  // The list sits in the page flow, so closing it moves everything below it up.
+  // On a pointer press, wait for the click to land first; otherwise the control the
+  // user pressed (Tune ideas, Generate) moves out from under the pointer and the click misses.
+  const closeAfterBlur = () => {
+    if (!pointerDown.current) {
+      setOpen(false);
+      return;
+    }
+    window.addEventListener('pointerup', () => window.setTimeout(() => setOpen(false)), { once: true });
+  };
 
   const groups = useMemo(() => searchCatalog(query, techs), [query, techs]);
 
@@ -125,8 +150,8 @@ export default function StackPicker({ techs, onChange }: StackPickerProps) {
         className="flex min-h-11 cursor-text flex-wrap items-center gap-1 rounded-tight border border-border-strong bg-surface p-1.5 transition-colors focus-within:border-accent"
       >
         {techs.map((tech) => (
-          <span key={tech.name} className="inline-flex h-7 items-center gap-0.5 rounded-[6px] bg-surface-2 pl-2 pr-0.5 font-mono text-xs text-fg">
-            {tech.name}
+          <span key={tech.name} className="inline-flex h-7 min-w-0 max-w-full items-center gap-0.5 rounded-[6px] bg-surface-2 pl-2 pr-0.5 font-mono text-xs text-fg">
+            <span className="truncate" title={tech.name}>{tech.name}</span>
             <button
               type="button"
               onClick={(e) => {
@@ -134,7 +159,7 @@ export default function StackPicker({ techs, onChange }: StackPickerProps) {
                 remove(tech.name);
               }}
               aria-label={`Remove ${tech.name}`}
-              className="grid h-6 w-6 place-items-center rounded-[4px] text-muted transition-colors hover:bg-border hover:text-fg"
+              className="grid h-6 w-6 flex-none place-items-center rounded-[4px] text-muted transition-colors hover:bg-border hover:text-fg"
             >
               <CloseIcon className="h-3 w-3" />
             </button>
@@ -151,6 +176,10 @@ export default function StackPicker({ techs, onChange }: StackPickerProps) {
           aria-activedescendant={showList ? optionId(active) : undefined}
           aria-describedby={`${id}-hint ${id}-message`}
           autoComplete="off"
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
+          enterKeyHint="enter"
           maxLength={MAX_TECH_LENGTH}
           value={query}
           placeholder={techs.length ? 'Add more' : 'React, Python, Postgres'}
@@ -160,7 +189,7 @@ export default function StackPicker({ techs, onChange }: StackPickerProps) {
             setActiveIndex(0);
           }}
           onFocus={() => setOpen(true)}
-          onBlur={() => setOpen(false)}
+          onBlur={closeAfterBlur}
           onKeyDown={onKeyDown}
           className="h-7 min-w-32 flex-1 bg-transparent px-1.5 text-sm text-fg placeholder:text-faint focus:outline-none"
         />
@@ -175,7 +204,7 @@ export default function StackPicker({ techs, onChange }: StackPickerProps) {
           id={listboxId}
           role="listbox"
           aria-label="Technologies"
-          className="max-h-64 overflow-y-auto p-1"
+          className="max-h-64 overflow-y-auto overscroll-contain p-1"
         >
         {groups.map((group) => (
           <li key={group.category} role="presentation">

@@ -7,6 +7,8 @@ const ease = 'cubic-bezier(0.22, 1, 0.36, 1)';
 
 export default {
   darkMode: 'class',
+  // hover: compiles to @media (hover: hover) and (pointer: fine), so taps don't leave hover stuck.
+  future: { hoverOnlyWhenSupported: true },
   content: [
     "./index.html",
     "./src/**/*.{js,ts,jsx,tsx}",
@@ -14,8 +16,8 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        sans: ['"Instrument Sans"', 'system-ui', 'sans-serif'],
-        mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace'],
+        sans: ['"Instrument Sans"', '"Instrument Sans Fallback"', 'system-ui', 'sans-serif'],
+        mono: ['"JetBrains Mono"', '"JetBrains Mono Fallback"', 'ui-monospace', 'monospace'],
       },
       colors: {
         bg: token('bg'),
@@ -55,7 +57,12 @@ export default {
         'slide-in': { from: { transform: 'translateX(24px)', opacity: '0' }, to: { transform: 'translateX(0)', opacity: '1' } },
         'fade-in': { from: { opacity: '0' }, to: { opacity: '1' } },
         rise: { from: { opacity: '0', transform: 'translateY(8px)' }, to: { opacity: '1', transform: 'translateY(0)' } },
-        'menu-in': { from: { opacity: '0', transform: 'translateY(-4px)' }, to: { opacity: '1', transform: 'translateY(0)' } },
+        // --menu-from is -4px when the menu opens below its trigger, 4px when above, so it always grows out of the trigger.
+        'menu-in': { from: { opacity: '0', transform: 'translateY(var(--menu-from, -4px)) scale(0.97)' }, to: { opacity: '1', transform: 'none' } },
+        // Exits leave the way they came, a little faster than they entered.
+        'slide-out': { to: { transform: 'translateX(24px)', opacity: '0' } },
+        'fade-out': { to: { opacity: '0' } },
+        'toast-out': { to: { transform: 'translateY(8px)', opacity: '0' } },
       },
       animation: {
         shimmer: 'shimmer 1.6s linear infinite',
@@ -64,6 +71,9 @@ export default {
         rise: `rise 360ms ${ease} both`,
         'toast-in': `rise 220ms ${ease}`,
         'menu-in': `menu-in 160ms ${ease}`,
+        'slide-out': `slide-out 200ms ${ease} forwards`,
+        'fade-out': `fade-out 200ms ${ease} forwards`,
+        'toast-out': `toast-out 160ms ${ease} forwards`,
       },
     },
   },
