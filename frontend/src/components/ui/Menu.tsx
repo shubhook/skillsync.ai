@@ -108,9 +108,11 @@ export default function Menu({ trigger, triggerLabel, triggerVariant = 'ghost', 
           role="menu"
           aria-label={triggerLabel}
           onKeyDown={onMenuKeyDown}
+          // Grows out of the trigger's corner: top or bottom depending on where it opened, left or right by alignment.
           className={`absolute z-30 min-w-[184px] rounded-mid border border-border bg-surface p-1 shadow-pop animate-menu-in ${
             align === 'end' ? 'right-0' : 'left-0'
-          } ${above ? 'bottom-full mb-1' : 'top-full mt-1'}`}
+          } ${above ? 'bottom-full mb-1 [--menu-from:4px]' : 'top-full mt-1'}`}
+          style={{ transformOrigin: `${above ? 'bottom' : 'top'} ${align === 'end' ? 'right' : 'left'}` }}
         >
           {items.map((item, i) => (
             <button

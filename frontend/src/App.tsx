@@ -12,13 +12,17 @@ import { useGenerator } from "./hooks/useGenerator";
 import { techsFromNames } from "./lib/stack";
 import { readUrlState, writeUrlState } from "./lib/urlState";
 import type { Preferences, Tech } from "./types";
+import DataToggle from "./dev/DataToggle";
+import { activeFixture } from "./dev/fixtures";
+
+const fixtureStack = () => (import.meta.env.DEV ? activeFixture()?.stack : undefined);
 
 // Below the lg breakpoint the results sit under the builder, so we scroll to them.
 const isSingleColumn = () => window.matchMedia("(max-width: 1023px)").matches;
 
 function AppContent() {
   const [initial] = useState(() => readUrlState(window.location.search));
-  const [techs, setTechs] = useState<Tech[]>(() => techsFromNames(initial.stack));
+  const [techs, setTechs] = useState<Tech[]>(() => techsFromNames(fixtureStack() ?? initial.stack));
   const [preferences, setPreferences] = useState<Preferences>(initial.preferences);
   const [bookmarksOpen, setBookmarksOpen] = useState(false);
   const resultsHeadingRef = useRef<HTMLHeadingElement>(null);
@@ -27,7 +31,10 @@ function AppContent() {
 
   // Keep the stack and preferences in the URL so refresh and shared links restore them.
   useEffect(() => {
-    const query = writeUrlState({ stack: techs.map((t) => t.name), preferences });
+    let query = writeUrlState({ stack: techs.map((t) => t.name), preferences });
+    // Dev only: keep the fixture choice (?data=) across URL rewrites.
+    const data = import.meta.env.DEV ? new URLSearchParams(window.location.search).get("data") : null;
+    if (data) query += `${query ? "&" : "?"}data=${encodeURIComponent(data)}`;
     window.history.replaceState(null, "", `${window.location.pathname}${query}`);
   }, [techs, preferences]);
 
@@ -37,6 +44,10 @@ function AppContent() {
       resultsHeadingRef.current?.focus({ preventScroll: true });
     }
   }, [generator.completedCount]);
+
+  useEffect(() => {
+    if (generator.refineError) toast({ message: generator.refineError.message, tone: "error" });
+  }, [generator.refineError, toast]);
 
   const generate = (forTechs: Tech[] = techs) => {
     generator.generate(forTechs, preferences);
@@ -57,7 +68,7 @@ function AppContent() {
   };
 
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className="flex min-h-dvh flex-col">
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[70] focus:rounded-tight focus:bg-accent focus:px-4 focus:py-2 focus:text-accent-ink">
         Skip to content
       </a>
@@ -74,7 +85,7 @@ function AppContent() {
 
         <div className="grid gap-8 lg:grid-cols-[360px_minmax(0,1fr)] lg:items-start lg:gap-10">
           {/* Capped to the viewport so the Generate button stays reachable on short screens. */}
-          <div className="lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto lg:rounded-soft">
+          <div className="min-w-0 lg:sticky lg:top-20 lg:max-h-[calc(100dvh-6rem)] lg:overflow-y-auto lg:rounded-soft">
             <BuilderPanel
               techs={techs}
               preferences={preferences}
@@ -106,6 +117,7 @@ function AppContent() {
       </main>
 
       <Footer />
+      {import.meta.env.DEV && <DataToggle />}
     </div>
   );
 }

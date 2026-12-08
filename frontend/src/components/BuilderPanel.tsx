@@ -116,7 +116,7 @@ export default function BuilderPanel({
           </div>
         </div>
 
-        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-bg px-4 pb-4 pt-3 lg:static lg:mt-4 lg:border-0 lg:bg-transparent lg:p-0">
+        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-bg px-[max(1rem,env(safe-area-inset-left))] pb-[calc(1rem+env(safe-area-inset-bottom,0px))] pt-3 lg:static lg:mt-4 lg:border-0 lg:bg-transparent lg:p-0">
           <p className="mb-2 text-[13px] text-muted lg:hidden" aria-hidden="true">
             {techs.length ? techCount(techs.length) : 'Add a technology to start'}
           </p>

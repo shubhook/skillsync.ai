@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { ReactNode, useId, useState } from 'react';
 import { useBookmarks } from '../context/BookmarksContext';
 import { useToast } from '../context/ToastContext';
 import { STATUS_OPTIONS } from '../data/catalog';
@@ -66,7 +66,7 @@ export default function ProjectCard(props: ProjectCardProps) {
           {[project.estimatedTime, mode === 'sample' && 'Example'].filter(Boolean).map((part) => (
             <span key={String(part)} className="flex min-w-0 items-center gap-1.5">
               <span className="text-faint" aria-hidden="true">·</span>
-              <span className="truncate">{part}</span>
+              <span className="truncate" title={String(part)}>{part}</span>
             </span>
           ))}
         </p>
@@ -89,20 +89,22 @@ export default function ProjectCard(props: ProjectCardProps) {
         )}
       </div>
 
-      <h3 className={`mt-2 font-medium leading-snug text-fg ${mode === 'bookmark' ? 'text-base' : 'text-[17px]'}`}>{project.title}</h3>
+      <h3 className={`mt-2 font-medium leading-snug text-fg [overflow-wrap:anywhere] ${mode === 'bookmark' ? 'text-base' : 'text-[17px]'}`}>{project.title}</h3>
 
       {variationOf && (
         <p className="mt-1 flex items-center gap-1 text-xs text-muted">
           <CornerDownRightIcon className="h-3.5 w-3.5 flex-none text-faint" />
-          <span className="truncate">{DIRECTION_LABELS[variationOf.direction]} "{variationOf.title}"</span>
+          <span className="truncate" title={variationOf.title}>{DIRECTION_LABELS[variationOf.direction]} "{variationOf.title}"</span>
         </p>
       )}
 
-      <p className={`mt-2 text-sm leading-relaxed text-muted ${expanded ? '' : 'line-clamp-3'}`}>{project.description}</p>
+      {project.description && (
+        <p className={`mt-2 text-sm leading-relaxed text-muted [overflow-wrap:anywhere] ${expanded ? '' : 'line-clamp-3'}`}>{project.description}</p>
+      )}
 
       {project.techStack.length > 0 && (
         <ul className="mt-3 flex flex-wrap gap-x-3 gap-y-1 font-mono text-xs text-muted" aria-label="Tech stack">
-          {project.techStack.map((tech, i) => <li key={i}>{tech}</li>)}
+          {project.techStack.map((tech, i) => <li key={i} className="min-w-0 [overflow-wrap:anywhere]">{tech}</li>)}
         </ul>
       )}
 
@@ -114,7 +116,7 @@ export default function ProjectCard(props: ProjectCardProps) {
               {project.learningOutcomes.map((outcome, i) => (
                 <li key={i} className="flex gap-2.5 text-sm text-muted">
                   <span className="mt-2 h-1 w-1 flex-none rounded-full bg-faint" aria-hidden="true" />
-                  {outcome}
+                  <span className="min-w-0 [overflow-wrap:anywhere]">{outcome}</span>
                 </li>
               ))}
             </ul>
@@ -127,7 +129,7 @@ export default function ProjectCard(props: ProjectCardProps) {
               {project.resources.map((resource, i) => (
                 <li key={i} className="flex items-center justify-between gap-3 px-3 py-2.5">
                   <div className="min-w-0">
-                    <p className="break-words text-sm leading-snug text-fg">{resource.name}</p>
+                    <p className="text-sm leading-snug text-fg [overflow-wrap:anywhere]">{resource.name}</p>
                     <p className="text-xs text-faint">{resource.type}</p>
                   </div>
                   {isSafeUrl(resource.url) ? (
@@ -165,7 +167,7 @@ export default function ProjectCard(props: ProjectCardProps) {
         )}
 
         <Action variant="ghost" onClick={() => setExpanded((e) => !e)} aria-expanded={expanded} aria-controls={detailsId}>
-          {expanded ? 'Hide details' : 'Details'}
+          Details
           <ChevronDownIcon className={`h-4 w-4 text-muted transition-transform duration-200 ease-out-soft ${expanded ? 'rotate-180' : ''}`} />
         </Action>
 
@@ -189,25 +191,36 @@ export default function ProjectCard(props: ProjectCardProps) {
         )}
       </div>
 
-      {refining && (
-        <p role="status" className="mt-3 flex items-center gap-2 text-[13px] text-muted">
-          <span className="h-3 w-3 animate-spin rounded-full border-[1.5px] border-current border-t-transparent" aria-hidden="true" />
-          Writing {refining === 'similar' ? 'a similar idea' : `an ${refining} version`}…
-        </p>
-      )}
     </Card>
   );
 }
 
-export function SkeletonCard() {
+// Placeholder for a result card. Each row has the height of the matching row in ProjectCard
+// (meta, one title line, three clamped description lines, tech stack, actions),
+// so the card that replaces it doesn't push the page around. `status` replaces the meta row.
+export function SkeletonCard({ status }: { status?: ReactNode }) {
   const bar = 'rounded-[4px] bg-[linear-gradient(90deg,rgb(var(--c-surface-2))_0%,rgb(var(--c-border))_50%,rgb(var(--c-surface-2))_100%)] bg-[length:200%_100%] animate-shimmer';
+  const line = (height: string, width: string, bar_ = 'h-3') => (
+    <div className={`flex ${height} items-center`} aria-hidden="true"><div className={`${bar_} ${width} ${bar}`} /></div>
+  );
   return (
-    <Card as="div" aria-hidden="true">
-      <div className={`h-3 w-32 ${bar}`} />
-      <div className={`mt-4 h-5 w-3/4 ${bar}`} />
-      <div className={`mt-3 h-3 w-full ${bar}`} />
-      <div className={`mt-2 h-3 w-5/6 ${bar}`} />
-      <div className={`mt-4 h-3 w-48 ${bar}`} />
+    <Card as="div">
+      {status ? (
+        <p role="status" className="flex h-6 items-center gap-2 text-[13px] text-muted">{status}</p>
+      ) : (
+        line('h-6', 'w-36')
+      )}
+      <div className="mt-2">{line('h-[23.4px]', 'w-3/4', 'h-4')}</div>
+      <div className="mt-2">
+        {line('h-[22.75px]', 'w-full')}
+        {line('h-[22.75px]', 'w-full')}
+        {line('h-[22.75px]', 'w-2/3')}
+      </div>
+      <div className="mt-3">{line('h-4', 'w-48')}</div>
+      <div className="mt-4 flex gap-2" aria-hidden="true">
+        <div className={`h-8 w-24 rounded-tight [@media(pointer:coarse)]:h-10 ${bar}`} />
+        <div className={`h-8 w-24 rounded-tight [@media(pointer:coarse)]:h-10 ${bar}`} />
+      </div>
     </Card>
   );
 }

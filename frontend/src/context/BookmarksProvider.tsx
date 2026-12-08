@@ -2,13 +2,19 @@ import { ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
 import type { BookmarkedProject, BookmarkStatus, Project } from '../types';
 import { loadBookmarks, projectKey, restoreBookmarkIn, saveBookmarks, toggleBookmarkIn } from '../lib/bookmarks';
 import { BookmarksContext } from './BookmarksContext';
+import { activeFixture } from '../dev/fixtures';
+
+const initialBookmarks = (): BookmarkedProject[] =>
+  (import.meta.env.DEV && activeFixture()?.bookmarks) || loadBookmarks();
 
 export function BookmarksProvider({ children }: { children: ReactNode }) {
   // Read storage in the initializer, not an effect. An effect-based load raced the save
   // effect, and under StrictMode the saved [] overwrote the stored bookmarks.
-  const [bookmarks, setBookmarks] = useState<BookmarkedProject[]>(loadBookmarks);
+  const [bookmarks, setBookmarks] = useState<BookmarkedProject[]>(initialBookmarks);
 
   useEffect(() => {
+    // Fixture data must not overwrite the real bookmarks.
+    if (import.meta.env.DEV && activeFixture()) return;
     saveBookmarks(bookmarks);
   }, [bookmarks]);
 
