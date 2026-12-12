@@ -1,4 +1,4 @@
-import { ClipboardEvent, KeyboardEvent, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { ClipboardEvent, KeyboardEvent, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { CATEGORY_LABELS, POPULAR_TECHS } from '../data/catalog';
 import { addTechs, findCatalogTech, MAX_TECH_LENGTH, normalizeTechName, searchCatalog } from '../lib/stack';
 import type { Tech } from '../types';
@@ -15,6 +15,8 @@ interface AddTechTileProps {
 type Option = { kind: 'tech'; tech: Tech } | { kind: 'custom'; name: string };
 
 const MAX_OPTIONS = 6;
+// The listbox's max-w-72, in px.
+const LISTBOX_MAX_WIDTH = 288;
 
 // The last tile in the grid. Closed, it's a "+ Add a tech" button. Open, the same cell
 // becomes a combobox (WAI-ARIA 1.2) over the whole catalog, so nothing around it moves.
@@ -28,6 +30,15 @@ export default function AddTechTile({ techs, open, onOpenChange, onChange, onMes
   const refocusButton = useRef(false);
   const [query, setQuery] = useState('');
   const [activeIndex, setActiveIndex] = useState(0);
+  const wrapperRef = useRef<HTMLDivElement>(null);
+  // In the right-hand column of a phone grid the list would run off the screen, so it
+  // opens leftward from the tile's right edge instead. Measured before paint.
+  const [alignEnd, setAlignEnd] = useState(false);
+
+  useLayoutEffect(() => {
+    const rect = wrapperRef.current?.getBoundingClientRect();
+    if (open && rect) setAlignEnd(rect.left + LISTBOX_MAX_WIDTH > window.innerWidth - 8);
+  }, [open]);
 
   useEffect(() => {
     if (open) inputRef.current?.focus();
@@ -120,7 +131,10 @@ export default function AddTechTile({ techs, open, onOpenChange, onChange, onMes
   }
 
   return (
-    <div className={`${tile} relative z-10`}>
+    // z-30 puts the suggestions above the sticky Generate bar (z-20); on a phone the add tile
+    // often sits right above it, with the keyboard pushing both up.
+    <div ref={wrapperRef} className={`${tile} relative z-30`}>
+      {/* scroll-mb keeps the field above the Generate bar when the keyboard scrolls it into view. */}
       <input
         ref={inputRef}
         type="text"
@@ -149,14 +163,14 @@ export default function AddTechTile({ techs, open, onOpenChange, onChange, onMes
         onBlur={() => {
           if (!query.trim()) close();
         }}
-        className="h-full w-full bg-surface px-3.5 text-sm text-fg outline-none ring-2 ring-inset ring-fg placeholder:text-faint"
+        className="scroll-mb-28 h-full w-full bg-surface px-3.5 text-sm text-fg outline-none ring-2 ring-inset ring-fg placeholder:text-faint"
       />
       {options.length > 0 && (
         <ul
           id={listboxId}
           role="listbox"
           aria-label="Technologies"
-          className="absolute left-[-1px] top-[calc(100%+6px)] w-max min-w-[calc(100%+2px)] max-w-72 origin-top-left animate-menu-in rounded-mid border border-border bg-surface p-1 shadow-pop"
+          className={`absolute top-[calc(100%+6px)] w-max min-w-[calc(100%+2px)] max-w-72 animate-menu-in ${alignEnd ? 'right-[-1px] origin-top-right' : 'left-[-1px] origin-top-left'} rounded-mid border border-border bg-surface p-1 shadow-pop`}
         >
           {options.map((option, i) => {
             const label = option.kind === 'tech' ? option.tech.name : `Add "${option.name}"`;

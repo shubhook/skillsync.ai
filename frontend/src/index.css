@@ -78,7 +78,7 @@
 }
 
 @layer base {
-  /* Reserve the scrollbar's width so locking scroll for the drawer doesn't move the page sideways. */
+  /* Reserve the scrollbar's width so the page doesn't move sideways between a short route and a long one. */
   html {
     scrollbar-gutter: stable;
     /* Every control has its own :active state, so drop the browser's gray tap flash. */
