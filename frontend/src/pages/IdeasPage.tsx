@@ -1,4 +1,4 @@
-import { forwardRef, Fragment, useEffect, useMemo, useRef, useState } from 'react';
+import { forwardRef, Fragment, useEffect, useMemo, useState } from 'react';
 import Results from '../components/Results';
 import Action from '../components/ui/Action';
 import type { Generator } from '../hooks/useGenerator';
@@ -27,14 +27,19 @@ const IdeasPage = forwardRef<HTMLHeadingElement, IdeasPageProps>(function IdeasP
   const urlState = useMemo(() => readUrlState(search), [search]);
   const urlTechs = useMemo(() => techsFromNames(urlState.stack), [urlState]);
   const key = urlTechs.length ? stateKey({ stack: urlTechs.map((t) => t.name), preferences: urlState.preferences }) : null;
-  const attempted = useRef<string | null>(null);
+  // The URL key the arrival effect has handled. Until it catches up, the page renders what
+  // the effect is about to do (the reused run, or loading cells), so the first frame
+  // doesn't flash the empty state or another run's ideas and then jump.
+  const [attemptedKey, setAttemptedKey] = useState<string | null>(null);
+  const [arrivedAt] = useState(() => Date.now());
   // The run reused on arrival, so the page can say no request was made.
   const [reusedId, setReusedId] = useState<string | null>(null);
+  const match = useMemo(() => (key ? [...batches].reverse().find((b) => batchKey(b) === key) : undefined), [key, batches]);
+  const arriving = key !== null && attemptedKey !== key;
 
   useEffect(() => {
-    if (!key || pending || attempted.current === key) return;
-    attempted.current = key;
-    const match = [...batches].reverse().find((b) => batchKey(b) === key);
+    if (!key || pending || attemptedKey === key) return;
+    setAttemptedKey(key);
     if (match) {
       setActiveBatchId(match.id);
       setReusedId(match.id);
@@ -45,7 +50,9 @@ const IdeasPage = forwardRef<HTMLHeadingElement, IdeasPageProps>(function IdeasP
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, !!pending]);
 
-  const activeBatch = batches.find((b) => b.id === activeBatchId) ?? batches.at(-1);
+  const shownBatchId = arriving && match ? match.id : activeBatchId;
+  const shownPending = pending ?? (arriving && !match ? { startedAt: arrivedAt, count: 3 } : null);
+  const activeBatch = batches.find((b) => b.id === shownBatchId) ?? batches.at(-1);
   // Without a stack in the URL (the Ideas nav link), the page shows the latest run.
   const techs = urlTechs.length ? urlTechs : activeBatch?.techs ?? [];
   const preferences = urlTechs.length ? urlState.preferences : activeBatch?.preferences ?? urlState.preferences;
@@ -116,12 +123,12 @@ const IdeasPage = forwardRef<HTMLHeadingElement, IdeasPageProps>(function IdeasP
         </div>
       )}
 
-      {techs.length > 0 || pending ? (
+      {techs.length > 0 || shownPending ? (
         <>
           <Results
             batches={batches}
-            activeBatchId={activeBatchId}
-            pending={pending}
+            activeBatchId={shownBatchId}
+            pending={shownPending}
             refining={generator.refining}
             error={generator.error}
             rateLimit={generator.rateLimit}
@@ -135,7 +142,7 @@ const IdeasPage = forwardRef<HTMLHeadingElement, IdeasPageProps>(function IdeasP
             onDismissError={generator.dismissError}
             onClear={onClear}
           />
-          {batches.length === 0 && !pending && !generator.error && !generator.rateLimit && (
+          {batches.length === 0 && !shownPending && !generator.error && !generator.rateLimit && (
             <p className={`frame-section py-16 text-center text-muted ${pad}`}>No ideas for this stack yet. Press New ideas to ask Gemini for three.</p>
           )}
         </>

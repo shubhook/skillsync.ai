@@ -123,14 +123,10 @@ export function useGenerator() {
       });
       if (!variation) throw new GenerateError('The AI returned no project. Please try again.');
       const result: ResultProject = { ...variation, id: newId(), variationOf: { title: project.title, direction } };
-      // Insert right after the card it came from; never replace the original.
-      setBatches((prev) => prev.map((b) => {
-        if (b.id !== batchId) return b;
-        const index = b.projects.findIndex((p) => p.id === project.id);
-        const projects = [...b.projects];
-        projects.splice(index + 1, 0, result);
-        return { ...b, projects };
-      }));
+      // Append, never replace the original. Inserting next to the source reshuffled the
+      // grid and, when the variation landed, changed the height of the row being read.
+      // The "Easier version of ..." line ties it to its source instead.
+      setBatches((prev) => prev.map((b) => (b.id === batchId ? { ...b, projects: [...b.projects, result] } : b)));
     } catch (err) {
       // The toast explains this card's failure; the banner, if any, counts down the wait.
       noteRateLimit(err);

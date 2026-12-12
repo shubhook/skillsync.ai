@@ -207,9 +207,11 @@ export function PixelLoader() {
 }
 
 // Placeholder for a result cell while Gemini writes it. `status` says what's being written.
+// The min height is a typical cell (meta, two-line title, four lines, tags, actions), so the
+// cards that replace it move what's below as little as possible.
 export function SkeletonCard({ status }: { status?: ReactNode }) {
   return (
-    <Card as="div" density="cell" className="min-h-[220px] justify-center gap-4 lg:min-h-[360px]">
+    <Card as="div" density="cell" className="min-h-[320px] justify-center gap-4 lg:min-h-[360px]">
       <PixelLoader />
       {status && <p role="status" className="text-[13px] text-muted">{status}</p>}
     </Card>

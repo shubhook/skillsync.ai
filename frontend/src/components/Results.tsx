@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { PendingBatch, RateLimit } from '../hooks/useGenerator';
 import { formatWait } from '../lib/rateLimit';
 import { timeAgo } from '../lib/timeAgo';
@@ -137,19 +137,19 @@ export default function Results({
               ))}
 
             {activeBatch?.projects.map((project, i) => (
-              <Fragment key={project.id}>
-                <div className="grid min-w-0 grid-cols-1 animate-rise" style={{ animationDelay: `${Math.min(i, 5) * 60}ms` }}>
-                  <ProjectCard
-                    mode="result"
-                    project={project}
-                    refining={refining[project.id]}
-                    onRefine={(direction) => onRefine(activeBatch.id, project, direction)}
-                  />
-                </div>
-                {/* The variation lands right after its source, so hold that cell while it's written. */}
-                {refining[project.id] && <SkeletonCard status={REFINE_STATUS[refining[project.id]]} />}
-              </Fragment>
+              <div key={project.id} className="grid min-w-0 grid-cols-1 animate-rise" style={{ animationDelay: `${Math.min(i, 5) * 60}ms` }}>
+                <ProjectCard
+                  mode="result"
+                  project={project}
+                  refining={refining[project.id]}
+                  onRefine={(direction) => onRefine(activeBatch.id, project, direction)}
+                />
+              </div>
             ))}
+            {/* Variations are appended, so their loading cells go at the end, where they'll land. */}
+            {activeBatch?.projects
+              .filter((project) => refining[project.id])
+              .map((project) => <SkeletonCard key={`refining-${project.id}`} status={REFINE_STATUS[refining[project.id]]} />)}
         </IdeaGrid>
       )}
 
