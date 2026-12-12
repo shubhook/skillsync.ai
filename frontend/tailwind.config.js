@@ -18,6 +18,7 @@ export default {
       fontFamily: {
         sans: ['"Geist Variable"', '"Geist Fallback"', 'system-ui', 'sans-serif'],
         mono: ['"Geist Mono Variable"', '"Geist Mono Fallback"', 'ui-monospace', 'monospace'],
+        dot: ['Doto', '"Geist Mono Variable"', 'monospace'],
       },
       colors: {
         bg: token('bg'),
