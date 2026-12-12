@@ -30,6 +30,8 @@ export default function Menu({ trigger, triggerLabel, triggerVariant = 'ghost', 
   const id = useId();
   const [open, setOpen] = useState(false);
   const [above, setAbove] = useState(false);
+  // Opened with Enter, Space or ArrowDown: no grow-in. Keyboard actions should feel instant.
+  const [instant, setInstant] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const itemRefs = useRef<(HTMLButtonElement | null)[]>([]);
@@ -50,7 +52,8 @@ export default function Menu({ trigger, triggerLabel, triggerVariant = 'ghost', 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
-  const show = () => {
+  const show = (fromKeyboard: boolean) => {
+    setInstant(fromKeyboard);
     const rect = triggerRef.current?.getBoundingClientRect();
     setAbove(!!rect && rect.bottom + MENU_HEIGHT_GUESS > window.innerHeight);
     setOpen(true);
@@ -92,11 +95,12 @@ export default function Menu({ trigger, triggerLabel, triggerVariant = 'ghost', 
         aria-label={triggerLabel}
         title={title}
         disabled={disabled}
-        onClick={() => (open ? close(false) : show())}
+        // detail is 0 for clicks synthesized by Enter or Space.
+        onClick={(e) => (open ? close(false) : show(e.detail === 0))}
         onKeyDown={(e) => {
           if (e.key === 'ArrowDown' && !open) {
             e.preventDefault();
-            show();
+            show(true);
           }
         }}
       >
@@ -109,7 +113,7 @@ export default function Menu({ trigger, triggerLabel, triggerVariant = 'ghost', 
           aria-label={triggerLabel}
           onKeyDown={onMenuKeyDown}
           // Grows out of the trigger's corner: top or bottom depending on where it opened, left or right by alignment.
-          className={`absolute z-30 min-w-[184px] rounded-mid border border-border bg-surface p-1 shadow-pop animate-menu-in ${
+          className={`absolute z-30 min-w-[184px] rounded-mid border border-border bg-surface p-1 shadow-pop ${instant ? '' : 'animate-menu-in'} ${
             align === 'end' ? 'right-0' : 'left-0'
           } ${above ? 'bottom-full mb-1 [--menu-from:4px]' : 'top-full mt-1'}`}
           style={{ transformOrigin: `${above ? 'bottom' : 'top'} ${align === 'end' ? 'right' : 'left'}` }}

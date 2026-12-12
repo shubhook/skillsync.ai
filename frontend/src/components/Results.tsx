@@ -23,6 +23,9 @@ interface ResultsProps {
   onClear: () => void;
 }
 
+// Gaps shrink as the cards go (50, 40, 30, 20ms), so the row settles instead of ticking in.
+const STAGGER_MS = [0, 50, 90, 120, 140];
+
 const REFINE_STATUS: Record<RefineDirection, string> = {
   similar: 'Writing a similar idea…',
   easier: 'Writing an easier version…',
@@ -137,7 +140,7 @@ export default function Results({
               ))}
 
             {activeBatch?.projects.map((project, i) => (
-              <div key={project.id} className="grid min-w-0 grid-cols-1 animate-rise" style={{ animationDelay: `${Math.min(i, 5) * 60}ms` }}>
+              <div key={project.id} className="grid min-w-0 grid-cols-1 animate-rise" style={{ animationDelay: `${STAGGER_MS[Math.min(i, STAGGER_MS.length - 1)]}ms` }}>
                 <ProjectCard
                   mode="result"
                   project={project}

@@ -64,7 +64,7 @@ export default {
       },
       animation: {
         pixel: 'pixel 1.2s steps(1, end) infinite',
-        rise: `rise 360ms ${ease} both`,
+        rise: `rise 280ms ${ease} both`,
         'toast-in': `rise 220ms ${ease}`,
         'menu-in': `menu-in 160ms ${ease}`,
         'toast-out': `toast-out 160ms ${ease} forwards`,

@@ -31,6 +31,7 @@ export default function AddTechTile({ techs, open, onOpenChange, onChange, onMes
   const [query, setQuery] = useState('');
   const [activeIndex, setActiveIndex] = useState(0);
   const wrapperRef = useRef<HTMLDivElement>(null);
+  const [instant, setInstant] = useState(false);
   // In the right-hand column of a phone grid the list would run off the screen, so it
   // opens leftward from the tile's right edge instead. Measured before paint.
   const [alignEnd, setAlignEnd] = useState(false);
@@ -122,7 +123,11 @@ export default function AddTechTile({ techs, open, onOpenChange, onChange, onMes
       <button
         ref={buttonRef}
         type="button"
-        onClick={() => onOpenChange(true)}
+        onClick={(e) => {
+          // detail is 0 for Enter or Space: open the list without the grow-in.
+          setInstant(e.detail === 0);
+          onOpenChange(true);
+        }}
         className={`${tile} flex items-center px-3.5 text-left text-sm text-muted transition-[color,background-color,transform] duration-150 ease-out-soft hover:bg-surface-2 hover:text-fg active:scale-[0.97]`}
       >
         + Add a tech
@@ -170,7 +175,7 @@ export default function AddTechTile({ techs, open, onOpenChange, onChange, onMes
           id={listboxId}
           role="listbox"
           aria-label="Technologies"
-          className={`absolute top-[calc(100%+6px)] w-max min-w-[calc(100%+2px)] max-w-72 animate-menu-in ${alignEnd ? 'right-[-1px] origin-top-right' : 'left-[-1px] origin-top-left'} rounded-mid border border-border bg-surface p-1 shadow-pop`}
+          className={`absolute top-[calc(100%+6px)] w-max min-w-[calc(100%+2px)] max-w-72 ${instant ? '' : 'animate-menu-in'} ${alignEnd ? 'right-[-1px] origin-top-right' : 'left-[-1px] origin-top-left'} rounded-mid border border-border bg-surface p-1 shadow-pop`}
         >
           {options.map((option, i) => {
             const label = option.kind === 'tech' ? option.tech.name : `Add "${option.name}"`;
