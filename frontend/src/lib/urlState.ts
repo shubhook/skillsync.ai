@@ -39,3 +39,16 @@ export function writeUrlState({ stack, preferences }: UrlState): string {
   const query = params.toString();
   return query ? `?${query}` : '';
 }
+
+// Two runs with the same key asked Gemini the same question: same techs (any order or case)
+// and the same preferences. The ideas page reuses a run with a matching key instead of
+// calling the API again, so refresh, back and forward don't spend the rate limit.
+export function stateKey({ stack, preferences }: UrlState): string {
+  return JSON.stringify([
+    stack.map((s) => s.trim().toLowerCase()).sort(),
+    preferences.level ?? '',
+    preferences.timeBudget ?? '',
+    preferences.goal ?? '',
+    [...preferences.interests].sort(),
+  ]);
+}

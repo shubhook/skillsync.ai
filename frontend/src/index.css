@@ -3,71 +3,82 @@
 @tailwind utilities;
 
 /* SkillSync tokens. Colors are RGB channels so Tailwind's opacity modifiers work (bg-accent/10).
-   Surfaces are a near-grey ramp with a slight warmth; the green accent is kept for Generate,
-   the current selection, and saved state. Content carries the rest. */
+   The look is monochrome: white or near-black fields, hairline borders, black or white ink.
+   The green accent is kept for selection marks and saved state. */
 /* One easing curve for everything. */
 :root {
-  --ease: cubic-bezier(0.22, 1, 0.36, 1);
-  --c-bg: 248 247 245;
+  --ease: cubic-bezier(0.23, 1, 0.32, 1);
+  --c-bg: 255 255 255;
   --c-surface: 255 255 255;
-  --c-surface-2: 242 241 238;
-  --c-border: 229 227 223;
-  --c-border-strong: 211 208 202;
-  --c-fg: 28 27 25;
-  --c-muted: 88 84 78;
-  --c-faint: 114 110 103;
-  --c-accent: 47 111 94;
-  --c-accent-soft: 230 239 235;
+  --c-surface-2: 247 247 247;
+  --c-border: 230 230 230;
+  --c-border-strong: 209 209 209;
+  --c-fg: 10 10 10;
+  --c-muted: 95 95 95;
+  --c-faint: 112 112 112;
+  --c-accent: 31 122 92;
+  --c-accent-soft: 232 242 237;
   --c-accent-ink: 255 255 255;
-  --c-danger: 190 52 64;
+  --c-danger: 180 35 24;
   --c-building: 176 116 28;
   --c-done: 47 136 94;
-  --shadow: 0 1px 2px rgb(0 0 0 / 0.04);
-  --shadow-pop: 0 8px 24px rgb(0 0 0 / 0.08), 0 1px 2px rgb(0 0 0 / 0.04);
+  --shadow: none;
+  --shadow-pop: 0 12px 32px rgb(0 0 0 / 0.12), 0 1px 2px rgb(0 0 0 / 0.04);
   color-scheme: light;
 }
 
 .dark {
-  --c-bg: 21 21 20;
-  --c-surface: 28 28 27;
-  --c-surface-2: 37 37 35;
-  --c-border: 46 46 44;
-  --c-border-strong: 62 61 58;
-  --c-fg: 237 235 231;
-  --c-muted: 168 164 157;
-  --c-faint: 138 134 127;
-  --c-accent: 111 191 165;
-  --c-accent-soft: 30 46 41;
-  --c-accent-ink: 14 30 25;
-  --c-danger: 236 112 120;
+  --c-bg: 10 10 10;
+  --c-surface: 10 10 10;
+  --c-surface-2: 22 22 22;
+  --c-border: 38 38 38;
+  --c-border-strong: 58 58 58;
+  --c-fg: 237 237 237;
+  --c-muted: 161 161 161;
+  --c-faint: 130 130 130;
+  --c-accent: 95 211 165;
+  --c-accent-soft: 18 40 32;
+  --c-accent-ink: 4 20 14;
+  --c-danger: 255 138 128;
   --c-building: 226 170 92;
   --c-done: 98 196 146;
   --shadow: none;
-  --shadow-pop: 0 12px 32px rgb(0 0 0 / 0.45);
+  --shadow-pop: 0 12px 32px rgb(0 0 0 / 0.5);
   color-scheme: dark;
 }
 
 /* Local fallbacks sized to match the web fonts, so text doesn't reflow when they swap in
-   (font-display: swap). Measured against Arial and Courier New: Instrument Sans sets 2.3% wider. */
+   (font-display: swap). Measured against Arial and Courier New with fontkit. */
 @font-face {
-  font-family: "Instrument Sans Fallback";
+  font-family: "Geist Fallback";
   src: local("Arial"), local("Helvetica Neue"), local("Helvetica");
-  size-adjust: 102.26%;
-  ascent-override: 94.86%;
-  descent-override: 24.45%;
+  size-adjust: 103.18%;
+  ascent-override: 97.4%;
+  descent-override: 28.59%;
   line-gap-override: 0%;
 }
 @font-face {
-  font-family: "JetBrains Mono Fallback";
+  font-family: "Geist Mono Fallback";
   src: local("Courier New"), local("Menlo");
-  size-adjust: 100%;
-  ascent-override: 102%;
-  descent-override: 30%;
+  size-adjust: 99.98%;
+  ascent-override: 100.52%;
+  descent-override: 29.5%;
   line-gap-override: 0%;
 }
 
+/* The dot-matrix headline. Only the latin 900 file is loaded, and font-display: block hides the
+   headline for a moment instead of showing it in a fallback face that is a different width. */
+@font-face {
+  font-family: "Doto";
+  font-style: normal;
+  font-weight: 900;
+  font-display: block;
+  src: url("@fontsource/doto/files/doto-latin-900-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
 @layer base {
-  /* Reserve the scrollbar's width so locking scroll for the drawer doesn't move the page sideways. */
+  /* Reserve the scrollbar's width so the page doesn't move sideways between a short route and a long one. */
   html {
     scrollbar-gutter: stable;
     /* Every control has its own :active state, so drop the browser's gray tap flash. */
@@ -78,6 +89,8 @@
 
   body {
     @apply bg-bg text-fg font-sans antialiased;
+    /* The frame's corner marks sit 8px outside its edges; on narrow screens that would scroll sideways. */
+    overflow-x: clip;
     line-height: 1.55;
     /* With viewport-fit=cover the page runs under the notch in landscape; keep content beside it. */
     padding-left: env(safe-area-inset-left, 0px);
@@ -127,9 +140,13 @@
   .action {
     @apply inline-flex items-center justify-center gap-2 border border-transparent font-medium leading-none;
     font-size: 0.8125rem;
-    transition-timing-function: var(--ease);
-    transition-property: color, background-color, border-color, opacity, transform;
-    transition-duration: 150ms;
+    /* Color changes ease; the press scale uses the strong ease-out. */
+    transition:
+      color 150ms ease,
+      background-color 150ms ease,
+      border-color 150ms ease,
+      opacity 150ms ease,
+      transform 150ms var(--ease);
   }
   .action:active:not(:disabled) {
     transform: scale(0.98);
@@ -142,13 +159,13 @@
     @apply cursor-not-allowed;
   }
   .action[data-variant='solid'] {
-    @apply h-10 rounded-tight bg-accent px-4 text-sm text-accent-ink hover:bg-accent/90;
+    @apply h-10 rounded-full bg-fg px-5 text-sm text-bg hover:bg-fg/85;
   }
   .action[data-variant='solid']:disabled {
     @apply border-border bg-surface-2 text-faint hover:bg-surface-2;
   }
   .action[data-variant='ghost'] {
-    @apply h-8 rounded-tight border-border bg-surface px-3 text-fg hover:border-border-strong hover:bg-surface-2;
+    @apply h-8 rounded-full border-border bg-surface px-3.5 text-fg hover:border-border-strong hover:bg-surface-2;
   }
   .action[data-variant='ghost']:disabled {
     @apply text-faint opacity-60 hover:border-border hover:bg-surface;
@@ -174,6 +191,34 @@
     @apply border-border-strong bg-surface-2;
   }
 
+  /* ---- Frame: the page sits between two hairlines, and each section starts with a
+     full-width rule that has a small cross where it meets the frame. ---- */
+  .frame {
+    @apply mx-auto w-full max-w-page border-x border-border;
+  }
+  .frame-section {
+    @apply relative border-t border-border;
+  }
+  .frame-section::before,
+  .frame-section::after {
+    content: '';
+    position: absolute;
+    top: -8px;
+    z-index: 1;
+    width: 15px;
+    height: 15px;
+    pointer-events: none;
+    background:
+      linear-gradient(rgb(var(--c-fg)), rgb(var(--c-fg))) center / 1px 15px no-repeat,
+      linear-gradient(rgb(var(--c-fg)), rgb(var(--c-fg))) center / 15px 1px no-repeat;
+  }
+  .frame-section::before {
+    left: -8px;
+  }
+  .frame-section::after {
+    right: -8px;
+  }
+
   /* ---- Card: density shifts padding, not structure. ---- */
   .card {
     @apply min-w-0 rounded-soft border border-border bg-surface;
@@ -184,27 +229,32 @@
   .card[data-density='compact'] {
     @apply p-4;
   }
+  /* A cell of the framed idea grid: lines on the right and bottom only, so a row of
+     cells shares single 1px dividers. The grid sits -1px right and bottom so the
+     last column and row land on the frame's own lines. */
+  .card[data-density='cell'] {
+    @apply flex flex-col bg-bg p-6 lg:p-7;
+    border-width: 0 1px 1px 0;
+    border-radius: 0;
+  }
 
   /* ---- Segmented: 32px track, same box as icon and ghost actions. ---- */
   .segmented {
-    @apply grid h-8 gap-0.5 rounded-tight bg-surface-2 p-0.5;
+    @apply grid h-9 gap-0.5 rounded-full border border-border p-[3px];
   }
   .segmented [role='radio'] {
-    @apply inline-flex h-full min-w-0 items-center justify-center gap-1.5 truncate rounded-[6px] px-1.5 text-xs font-medium leading-none text-muted hover:text-fg;
-    transition-timing-function: var(--ease);
-    transition-property: color, background-color, box-shadow;
-    transition-duration: 150ms;
+    @apply inline-flex h-full min-w-0 items-center justify-center gap-1.5 truncate rounded-full px-3 text-xs font-medium leading-none text-muted hover:text-fg;
+    transition:
+      color 150ms ease,
+      background-color 150ms ease,
+      box-shadow 150ms ease;
   }
   .segmented [role='radio']:active {
     @apply text-fg;
   }
   .segmented [role='radio'][aria-checked='true'] {
-    @apply bg-surface text-fg;
-    box-shadow: 0 0 0 1px rgb(var(--c-border)), 0 1px 2px rgb(0 0 0 / 0.04);
-  }
-  .dark .segmented [role='radio'][aria-checked='true'] {
-    @apply bg-border-strong;
-    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06);
+    @apply bg-surface-2 text-fg;
+    box-shadow: 0 0 0 1px rgb(var(--c-border));
   }
 
   /* ---- Menu: a small popover list opened from a button. ---- */
@@ -228,7 +278,7 @@
   @media (pointer: coarse) {
     .action[data-variant='ghost'],
     .segmented {
-      @apply h-10;
+      @apply h-11;
     }
     .action[data-variant='icon'] {
       @apply h-10 w-10;
@@ -242,6 +292,36 @@
   }
 }
 
+/* Toasts can stack quickly (Save, Undo, Copy), so they use transitions, which retarget
+   mid-flight, instead of keyframes that restart from zero. Enter 220ms, exit faster at 160ms. */
+.toast {
+  transition:
+    opacity 220ms var(--ease),
+    transform 220ms var(--ease);
+}
+@starting-style {
+  .toast {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+.toast[data-leaving] {
+  opacity: 0;
+  transform: translateY(8px);
+  transition-duration: 160ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  .toast,
+  .toast[data-leaving] {
+    transform: none;
+  }
+  @starting-style {
+    .toast {
+      transform: none;
+    }
+  }
+}
+
 /* Set for one frame while the theme switches, so colors don't animate through the change. */
 .theme-switching,
 .theme-switching *,
@@ -250,27 +330,25 @@
   transition: none !important;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  html {
-    scroll-behavior: smooth;
+
+/* Reduced motion means no movement, not no feedback. Entrances and exits become plain fades,
+   press-scale and chevron turns go, and the dot loader holds still at partial opacity. */
+/* Written out here, not in tailwind.config.js: Tailwind only emits keyframes for
+   animate-* classes in use, and this one is only referenced by name below. */
+@keyframes fade-in {
+  from {
+    opacity: 0;
   }
 }
 
-/* Reduced motion means no movement, not no feedback. Entrances and exits become plain fades,
-   press-scale and chevron turns go, and the loading spinner keeps turning so progress stays visible. */
 @media (prefers-reduced-motion: reduce) {
   .animate-rise,
-  .animate-slide-in,
-  .animate-menu-in,
-  .animate-toast-in {
+  .animate-menu-in {
     animation-name: fade-in;
   }
-  .animate-slide-out,
-  .animate-toast-out {
-    animation-name: fade-out;
-  }
-  .animate-shimmer {
+  .animate-pixel {
     animation: none;
+    opacity: 0.35;
   }
   .action:active:not(:disabled) {
     transform: none;

@@ -1,4 +1,5 @@
 import type { Preferences, Project, RefineDirection, Tech } from '../types';
+import { retryAfterSeconds } from './rateLimit';
 import { toDataset } from './stack';
 
 // Falls back to the local backend only in dev, so a prod build without VITE_API_URL
@@ -22,6 +23,14 @@ export interface GenerateRequest {
 
 // Error whose message is safe to show to the user.
 export class GenerateError extends Error {}
+
+// A 429 from the app's own limiter. `retryAfter` is the wait in seconds, or null when
+// the response didn't say (Gemini's own limit), in which case there's no countdown.
+export class RateLimitError extends GenerateError {
+  constructor(message: string, readonly retryAfter: number | null) {
+    super(message);
+  }
+}
 
 interface ApiBody {
   error?: unknown;
@@ -53,7 +62,7 @@ export async function generateProjects({ techs, preferences, exclude = [], count
   if (!res.ok) {
     const serverMessage = typeof body?.error === 'string' ? body.error : null;
     if (res.status === 429) {
-      throw new GenerateError(serverMessage ?? 'Too many requests. Please wait a bit and try again.');
+      throw new RateLimitError(serverMessage ?? 'Too many requests. Please wait a bit and try again.', retryAfterSeconds(res.headers));
     }
     throw new GenerateError(serverMessage ?? `Something went wrong (HTTP ${res.status}). Please try again.`);
   }

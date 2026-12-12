@@ -6,13 +6,16 @@
     <meta name="color-scheme" content="light dark" />
     <title>SkillSync · Project ideas for your tech stack</title>
     <meta name="description" content="Pick your tech stack and get three AI-generated project ideas with difficulty, time estimates, learning outcomes, and resources." />
-    <meta name="theme-color" content="#f8f7f5" data-color="#f8f7f5" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#151514" data-color="#151514" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#ffffff" data-color="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0a0a0a" data-color="#0a0a0a" media="(prefers-color-scheme: dark)" />
     <meta property="og:type" content="website" />
     <meta property="og:title" content="SkillSync · Project ideas for your tech stack" />
     <meta property="og:description" content="Pick your tech stack and get three AI-generated project ideas with difficulty, time estimates, learning outcomes, and resources." />
     <meta property="og:image" content="/logo.png" />
     <meta name="twitter:card" content="summary" />
+    <!-- Found only after the CSS downloads otherwise, then swapped in and text reflows. Vite rewrites
+         this to the same hashed file the CSS references, so it is one download. -->
+    <link rel="preload" as="font" type="font/woff2" crossorigin href="./node_modules/@fontsource-variable/geist/files/geist-latin-wght-normal.woff2" />
     <link rel="icon" type="image/svg+xml" href="/logo.svg" />
     <link rel="icon" type="image/png" href="/logo.png" />
     <!-- Apply the saved or system theme before first paint to avoid a flash. -->

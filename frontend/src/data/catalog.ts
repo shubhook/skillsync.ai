@@ -1,4 +1,4 @@
-import type { BookmarkStatus, Category, Difficulty, Goal, Project, Tech, TimeBudget } from '../types';
+import type { BookmarkStatus, Category, Difficulty, Goal, Tech, TimeBudget } from '../types';
 
 export const CATEGORY_ORDER: Category[] = ['language', 'framework', 'database', 'others'];
 
@@ -21,7 +21,10 @@ export const CATALOG: Tech[] = [
   ...group('others', ['Docker', 'Kubernetes', 'AWS', 'Google Cloud', 'Vercel', 'Git', 'GitHub Actions', 'REST API', 'GraphQL', 'WebSockets', 'Stripe', 'LLM APIs']),
 ];
 
-// Shown while the stack is empty. One click fills the stack and generates.
+// The tiles on the landing page. Anything else comes from the Add a tech field.
+export const POPULAR_TECHS = ['React.js', 'TypeScript', 'Next.js', 'Node.js', 'Python', 'Go', 'Rust', 'PostgreSQL', 'Redis', 'Supabase', 'Docker'];
+
+// Under the tiles. One click fills the stack and generates.
 export const EXAMPLE_STACKS: { label: string; techs: string[] }[] = [
   { label: 'React + Node + Postgres', techs: ['React.js', 'Node.js', 'PostgreSQL'] },
   { label: 'Python + FastAPI + Redis', techs: ['Python', 'FastAPI', 'Redis'] },
@@ -57,21 +60,3 @@ export const STATUS_OPTIONS: { value: BookmarkStatus; label: string; tone: Bookm
   { value: 'done', label: 'Done', tone: 'done' },
 ];
 
-// Shown on the first visit so people can see what a result looks like.
-export const SAMPLE_PROJECT: Project = {
-  title: 'PR Pulse: a review-load dashboard for small teams',
-  description:
-    'Pulls open pull requests from GitHub, shows who is overloaded with reviews, and suggests reviewers based on recent file ownership. Sends a daily digest to Slack.',
-  difficulty: 'Intermediate',
-  estimatedTime: '3-4 weeks',
-  techStack: ['React.js', 'Node.js', 'PostgreSQL'],
-  learningOutcomes: [
-    'Consume the GitHub REST API with pagination and rate limits',
-    'Model time-series review data in PostgreSQL',
-    'Schedule background jobs and send webhooks',
-  ],
-  resources: [
-    { name: 'GitHub REST API docs', type: 'Documentation', url: 'https://docs.github.com/en/rest' },
-    { name: 'React docs', type: 'Documentation', url: 'https://react.dev/learn' },
-  ],
-};

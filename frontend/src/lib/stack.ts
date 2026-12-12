@@ -41,6 +41,20 @@ export function addTech(techs: Tech[], rawName: string): AddTechResult {
   return { ok: true, techs: [...techs, tech] };
 }
 
+// Several names at once, as pasted or typed with commas ("bun, hono, deno").
+// Adds every name that passes and reports the first one that didn't.
+export function addTechs(techs: Tech[], raw: string): { techs: Tech[]; error: string } {
+  let next = techs;
+  let error = '';
+  for (const name of raw.split(/[,\n]/)) {
+    if (!normalizeTechName(name)) continue;
+    const result = addTech(next, name);
+    if (result.ok) next = result.techs;
+    else if (!error) error = result.error;
+  }
+  return { techs: next, error };
+}
+
 export function techsFromNames(names: string[]): Tech[] {
   return names.reduce<Tech[]>((techs, name) => {
     const result = addTech(techs, name);

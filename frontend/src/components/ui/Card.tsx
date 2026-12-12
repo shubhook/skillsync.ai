@@ -1,9 +1,10 @@
 import type { HTMLAttributes, ReactNode } from 'react';
 
-export type CardDensity = 'default' | 'compact';
+export type CardDensity = 'default' | 'compact' | 'cell';
 
 interface CardProps extends HTMLAttributes<HTMLElement> {
-  // default = results and the builder, compact = bookmarks and secondary lists.
+  // default = standalone cards, compact = bookmarks and secondary lists,
+  // cell = a cell of the framed idea grid (no radius, shared dividers).
   density?: CardDensity;
   as?: 'article' | 'div' | 'li';
   children: ReactNode;

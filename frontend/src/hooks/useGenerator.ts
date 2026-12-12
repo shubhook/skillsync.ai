@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { generateProjects, GenerateError } from '../lib/api';
+import { generateProjects, GenerateError, RateLimitError } from '../lib/api';
 import { newId } from '../lib/bookmarks';
 import { activeFixture } from '../dev/fixtures';
 import type { Batch, Preferences, Project, RefineDirection, ResultProject, Tech } from '../types';
@@ -34,6 +34,14 @@ export interface PendingBatch {
   count: number;
 }
 
+// Set by a 429 that said how long to wait. Runs are blocked until `until`.
+export interface RateLimit {
+  until: number;
+  message: string;
+}
+
+export type Generator = ReturnType<typeof useGenerator>;
+
 export function useGenerator() {
   const [batches, setBatches] = useState<Batch[]>(loadBatches);
   const [activeBatchId, setActiveBatchId] = useState<string | null>(() => batches.at(-1)?.id ?? null);
@@ -44,6 +52,9 @@ export function useGenerator() {
   // A failed refinement is reported as a toast (an overlay), not the inline banner, so the
   // cards the user is reading don't move when the failure arrives a few seconds later.
   const [refineError, setRefineError] = useState<{ id: string; message: string } | null>(null);
+  const [rateLimit, setRateLimit] = useState<RateLimit | null>(null);
+  // True until rateLimit.until passes. A timer flips it, so buttons re-enable on time.
+  const [limited, setLimited] = useState(false);
   // Bumped after each finished batch so the results area can announce it and move focus.
   const [completedCount, setCompletedCount] = useState(0);
 
@@ -57,6 +68,21 @@ export function useGenerator() {
     }
   }, [batches]);
 
+  useEffect(() => {
+    const ms = rateLimit ? rateLimit.until - Date.now() : 0;
+    setLimited(ms > 0);
+    if (ms <= 0) return;
+    const timer = window.setTimeout(() => setLimited(false), ms);
+    return () => window.clearTimeout(timer);
+  }, [rateLimit]);
+
+  // Returns true (and records the wait) when the error is a 429 with a known wait.
+  const noteRateLimit = (err: unknown) => {
+    if (!(err instanceof RateLimitError) || err.retryAfter === null) return false;
+    setRateLimit({ until: Date.now() + err.retryAfter * 1000, message: err.message });
+    return true;
+  };
+
   // Titles the user has seen, newest first, so the model avoids repeats.
   const seenTitles = useCallback(
     () => batches.flatMap((b) => b.projects.map((p) => p.title)).reverse().slice(0, MAX_EXCLUDED_TITLES),
@@ -64,9 +90,11 @@ export function useGenerator() {
   );
 
   const generate = useCallback(async (techs: Tech[], preferences: Preferences) => {
-    if (pending || techs.length === 0) return;
+    // While rate limited the banner explains the wait; a request would only fail again.
+    if (pending || techs.length === 0 || (rateLimit && rateLimit.until > Date.now())) return;
     setPending({ startedAt: Date.now(), count: 3 });
     setError(null);
+    setRateLimit(null);
     try {
       const projects = await generateProjects({ techs, preferences, exclude: seenTitles() });
       const batch: Batch = { id: newId(), createdAt: Date.now(), techs, preferences, projects: withIds(projects) };
@@ -75,12 +103,12 @@ export function useGenerator() {
       setActiveBatchId(batch.id);
       setCompletedCount((n) => n + 1);
     } catch (err) {
-      setError(errorMessage(err));
+      if (!noteRateLimit(err)) setError(errorMessage(err));
       console.error(err);
     } finally {
       setPending(null);
     }
-  }, [pending, seenTitles]);
+  }, [pending, seenTitles, rateLimit]);
 
   const refine = useCallback(async (batchId: string, project: ResultProject, direction: RefineDirection) => {
     const batch = batches.find((b) => b.id === batchId);
@@ -95,15 +123,13 @@ export function useGenerator() {
       });
       if (!variation) throw new GenerateError('The AI returned no project. Please try again.');
       const result: ResultProject = { ...variation, id: newId(), variationOf: { title: project.title, direction } };
-      // Insert right after the card it came from; never replace the original.
-      setBatches((prev) => prev.map((b) => {
-        if (b.id !== batchId) return b;
-        const index = b.projects.findIndex((p) => p.id === project.id);
-        const projects = [...b.projects];
-        projects.splice(index + 1, 0, result);
-        return { ...b, projects };
-      }));
+      // Append, never replace the original. Inserting next to the source reshuffled the
+      // grid and, when the variation landed, changed the height of the row being read.
+      // The "Easier version of ..." line ties it to its source instead.
+      setBatches((prev) => prev.map((b) => (b.id === batchId ? { ...b, projects: [...b.projects, result] } : b)));
     } catch (err) {
+      // The toast explains this card's failure; the banner, if any, counts down the wait.
+      noteRateLimit(err);
       setRefineError({ id: newId(), message: errorMessage(err) });
       console.error(err);
     } finally {
@@ -135,6 +161,8 @@ export function useGenerator() {
     pending,
     refining,
     error,
+    rateLimit,
+    limited,
     refineError,
     dismissError: () => setError(null),
     completedCount,

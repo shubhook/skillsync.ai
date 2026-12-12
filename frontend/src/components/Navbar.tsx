@@ -1,56 +1,51 @@
 import { useBookmarks } from '../context/BookmarksContext';
-import { ThemePreference, useTheme } from '../hooks/useTheme';
+import { onLinkClick, Route } from '../lib/router';
 import LogoMark from './LogoMark';
-import Menu from './ui/Menu';
-import { BookmarkIcon, MonitorIcon, MoonIcon, SunIcon } from './icons';
+import { BookmarkIcon } from './icons';
 
 interface NavbarProps {
-  onOpenBookmarks: () => void;
+  route: Route;
 }
 
-const THEMES: { value: ThemePreference; label: string; Icon: typeof SunIcon }[] = [
-  { value: 'system', label: 'System', Icon: MonitorIcon },
-  { value: 'light', label: 'Light', Icon: SunIcon },
-  { value: 'dark', label: 'Dark', Icon: MoonIcon },
-];
-
-export default function Navbar({ onOpenBookmarks }: NavbarProps) {
+export default function Navbar({ route }: NavbarProps) {
   const { bookmarks } = useBookmarks();
-  const { preference, dark, setPreference } = useTheme();
-  const CurrentIcon = preference === 'system' ? MonitorIcon : dark ? MoonIcon : SunIcon;
 
   return (
-    <header className="sticky top-0 z-40 border-b border-border bg-bg">
-      <nav className="mx-auto flex h-14 max-w-page items-center justify-between px-4 sm:px-6" aria-label="Main">
-        <a href="/" className="flex items-center gap-2 rounded-tight text-base font-semibold text-fg">
+    <header>
+      <nav className="mx-auto flex h-16 max-w-page items-center justify-between px-4 sm:px-6" aria-label="Main">
+        <a href="/" onClick={onLinkClick} className="flex items-center gap-2 rounded-tight text-base font-semibold tracking-[-0.01em] text-fg">
           <LogoMark className="h-6 w-6 shrink-0" />
           SkillSync
         </a>
         <div className="flex items-center gap-1">
-          <button
-            type="button"
-            className="action"
+          <a
+            href="/ideas"
+            onClick={onLinkClick}
+            aria-current={route === 'ideas' ? 'page' : undefined}
+            className="rounded-tight px-3 py-1.5 text-[13px] text-muted transition-colors hover:text-fg aria-[current=page]:text-fg"
+          >
+            Ideas
+          </a>
+          <a
+            href="/saved"
+            onClick={onLinkClick}
+            aria-current={route === 'saved' ? 'page' : undefined}
+            aria-label={bookmarks.length > 0 ? `Saved, ${bookmarks.length} ${bookmarks.length === 1 ? 'idea' : 'ideas'}` : 'Saved'}
+            className="action aria-[current=page]:border-fg"
             data-variant="ghost"
-            onClick={onOpenBookmarks}
-            aria-label={bookmarks.length > 0 ? `Bookmarks, ${bookmarks.length} saved` : 'Bookmarks'}
           >
             <BookmarkIcon className="h-4 w-4 text-muted" />
-            <span className="hidden sm:inline">Bookmarks</span>
+            <span className="hidden sm:inline">Saved</span>
             {bookmarks.length > 0 && <span className="font-mono text-xs tabular-nums text-muted">{bookmarks.length}</span>}
-          </button>
-          <Menu
-            triggerVariant="icon"
-            triggerLabel="Appearance"
-            title="Appearance"
-            align="end"
-            trigger={<CurrentIcon className="h-4 w-4" />}
-            items={THEMES.map(({ value, label, Icon }) => ({
-              label,
-              icon: <Icon className="h-4 w-4" />,
-              checked: preference === value,
-              onSelect: () => setPreference(value),
-            }))}
-          />
+          </a>
+          <a
+            href="https://github.com/shubhook/skillsync.ai"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="hidden rounded-tight px-3 py-1.5 text-[13px] text-muted transition-colors hover:text-fg sm:inline"
+          >
+            GitHub
+          </a>
         </div>
       </nav>
     </header>
