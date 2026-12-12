@@ -7,7 +7,7 @@
    The green accent is kept for selection marks and saved state. */
 /* One easing curve for everything. */
 :root {
-  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease: cubic-bezier(0.23, 1, 0.32, 1);
   --c-bg: 255 255 255;
   --c-surface: 255 255 255;
   --c-surface-2: 247 247 247;
@@ -140,9 +140,13 @@
   .action {
     @apply inline-flex items-center justify-center gap-2 border border-transparent font-medium leading-none;
     font-size: 0.8125rem;
-    transition-timing-function: var(--ease);
-    transition-property: color, background-color, border-color, opacity, transform;
-    transition-duration: 150ms;
+    /* Color changes ease; the press scale uses the strong ease-out. */
+    transition:
+      color 150ms ease,
+      background-color 150ms ease,
+      border-color 150ms ease,
+      opacity 150ms ease,
+      transform 150ms var(--ease);
   }
   .action:active:not(:disabled) {
     transform: scale(0.98);
@@ -240,9 +244,10 @@
   }
   .segmented [role='radio'] {
     @apply inline-flex h-full min-w-0 items-center justify-center gap-1.5 truncate rounded-full px-3 text-xs font-medium leading-none text-muted hover:text-fg;
-    transition-timing-function: var(--ease);
-    transition-property: color, background-color, box-shadow;
-    transition-duration: 150ms;
+    transition:
+      color 150ms ease,
+      background-color 150ms ease,
+      box-shadow 150ms ease;
   }
   .segmented [role='radio']:active {
     @apply text-fg;
@@ -287,6 +292,36 @@
   }
 }
 
+/* Toasts can stack quickly (Save, Undo, Copy), so they use transitions, which retarget
+   mid-flight, instead of keyframes that restart from zero. Enter 220ms, exit faster at 160ms. */
+.toast {
+  transition:
+    opacity 220ms var(--ease),
+    transform 220ms var(--ease);
+}
+@starting-style {
+  .toast {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+.toast[data-leaving] {
+  opacity: 0;
+  transform: translateY(8px);
+  transition-duration: 160ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  .toast,
+  .toast[data-leaving] {
+    transform: none;
+  }
+  @starting-style {
+    .toast {
+      transform: none;
+    }
+  }
+}
+
 /* Set for one frame while the theme switches, so colors don't animate through the change. */
 .theme-switching,
 .theme-switching *,
@@ -295,35 +330,21 @@
   transition: none !important;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  html {
-    scroll-behavior: smooth;
-  }
-}
 
 /* Reduced motion means no movement, not no feedback. Entrances and exits become plain fades,
    press-scale and chevron turns go, and the dot loader holds still at partial opacity. */
 /* Written out here, not in tailwind.config.js: Tailwind only emits keyframes for
-   animate-* classes in use, and these are only referenced by name below. */
+   animate-* classes in use, and this one is only referenced by name below. */
 @keyframes fade-in {
   from {
-    opacity: 0;
-  }
-}
-@keyframes fade-out {
-  to {
     opacity: 0;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .animate-rise,
-  .animate-menu-in,
-  .animate-toast-in {
+  .animate-menu-in {
     animation-name: fade-in;
-  }
-  .animate-toast-out {
-    animation-name: fade-out;
   }
   .animate-pixel {
     animation: none;

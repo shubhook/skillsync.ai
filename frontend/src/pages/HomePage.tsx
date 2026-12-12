@@ -18,7 +18,7 @@ export default function HomePage(props: HomePageProps) {
       {/* Kept short on purpose: the picker and its Generate bar fit on a 1280x800 screen without scrolling. */}
       {/* grid-cols-1 is minmax(0,1fr): an auto track would grow to the caption's one-line width and push the page sideways on phones. */}
       <section className="frame-section grid grid-cols-1 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
-        <div className="animate-rise px-4 pb-7 pt-8 sm:px-6 lg:px-10 lg:pb-9 lg:pt-11">
+        <div className="px-4 pb-7 pt-8 sm:px-6 lg:px-10 lg:pb-9 lg:pt-11">
           <h1 className="font-dot text-[clamp(40px,5.2vw,64px)] font-black leading-[0.95] tracking-[-0.02em] text-fg">
             Build what
             <br />

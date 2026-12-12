@@ -51,7 +51,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         {toasts.map((t) => (
           <div
             key={t.id}
-            className={`pointer-events-auto flex w-full max-w-sm items-center gap-2 rounded-mid border bg-surface py-2 pl-4 pr-2 text-[13px] shadow-pop ${t.leaving ? 'pointer-events-none animate-toast-out' : 'animate-toast-in'} ${
+            data-leaving={t.leaving || undefined}
+            className={`toast pointer-events-auto flex w-full max-w-sm items-center gap-2 rounded-mid border bg-surface py-2 pl-4 pr-2 text-[13px] shadow-pop ${t.leaving ? 'pointer-events-none' : ''} ${
               t.tone === 'error' ? 'border-danger/40 text-danger' : 'border-border text-fg'
             }`}
           >

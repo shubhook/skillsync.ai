@@ -78,7 +78,7 @@ export default function StackBuilder({
               aria-pressed={on}
               title={tech.name}
               onClick={() => toggle(tech.name)}
-              className="group flex h-14 min-w-0 items-center justify-between gap-2 border-b border-r border-border px-3 text-left text-[13px] sm:px-3.5 sm:text-sm text-fg transition-transform duration-150 ease-out-soft active:scale-[0.97] aria-pressed:bg-fg aria-pressed:text-bg [&:not([aria-pressed=true])]:hover:bg-surface-2"
+              className="group flex h-14 min-w-0 items-center justify-between gap-2 border-b border-r border-border px-3 text-left text-[13px] sm:px-3.5 sm:text-sm text-fg transition-transform duration-150 ease-out-soft motion-safe:active:scale-[0.97] aria-pressed:bg-fg aria-pressed:text-bg [&:not([aria-pressed=true])]:hover:bg-surface-2"
             >
               <span className="truncate">{tech.name}</span>
               <span aria-hidden="true" className="h-2 w-2 flex-none border border-border-strong group-aria-pressed:border-accent group-aria-pressed:bg-accent" />

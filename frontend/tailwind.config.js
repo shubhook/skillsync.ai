@@ -3,7 +3,7 @@
 // Colors, radii, and shadows come from CSS variables in src/index.css, so one set of
 // classes works for both themes.
 const token = (name) => `rgb(var(--c-${name}) / <alpha-value>)`;
-const ease = 'cubic-bezier(0.22, 1, 0.36, 1)';
+const ease = 'cubic-bezier(0.23, 1, 0.32, 1)';
 
 export default {
   darkMode: 'class',
@@ -59,15 +59,11 @@ export default {
         rise: { from: { opacity: '0', transform: 'translateY(8px)' }, to: { opacity: '1', transform: 'translateY(0)' } },
         // --menu-from is -4px when the menu opens below its trigger, 4px when above, so it always grows out of the trigger.
         'menu-in': { from: { opacity: '0', transform: 'translateY(var(--menu-from, -4px)) scale(0.97)' }, to: { opacity: '1', transform: 'none' } },
-        // Exits leave the way they came, a little faster than they entered.
-        'toast-out': { to: { transform: 'translateY(8px)', opacity: '0' } },
       },
       animation: {
         pixel: 'pixel 1.2s steps(1, end) infinite',
         rise: `rise 280ms ${ease} both`,
-        'toast-in': `rise 220ms ${ease}`,
         'menu-in': `menu-in 160ms ${ease}`,
-        'toast-out': `toast-out 160ms ${ease} forwards`,
       },
     },
   },

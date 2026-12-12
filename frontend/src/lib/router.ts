@@ -25,7 +25,7 @@ export function navigate(to: string, { replace = false }: { replace?: boolean } 
   window.history[replace ? 'replaceState' : 'pushState'](null, '', to);
   window.dispatchEvent(new PopStateEvent('popstate'));
   // A new page starts at the top. Back and forward keep the browser's own scroll handling.
-  if (!replace) window.scrollTo(0, 0);
+  if (!replace) window.scrollTo({ top: 0, behavior: 'instant' });
 }
 
 // For <a href> elements inside the app: a plain left click navigates without a reload.

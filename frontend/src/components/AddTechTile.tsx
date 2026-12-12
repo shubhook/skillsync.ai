@@ -128,7 +128,7 @@ export default function AddTechTile({ techs, open, onOpenChange, onChange, onMes
           setInstant(e.detail === 0);
           onOpenChange(true);
         }}
-        className={`${tile} flex items-center px-3.5 text-left text-sm text-muted transition-[color,background-color,transform] duration-150 ease-out-soft hover:bg-surface-2 hover:text-fg active:scale-[0.97]`}
+        className={`${tile} flex items-center px-3.5 text-left text-sm text-muted transition-[color,background-color,transform] duration-150 ease-out-soft hover:bg-surface-2 hover:text-fg motion-safe:active:scale-[0.97]`}
       >
         + Add a tech
       </button>

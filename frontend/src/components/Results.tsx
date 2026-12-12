@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { ReactNode, useEffect, useState } from 'react';
 import type { PendingBatch, RateLimit } from '../hooks/useGenerator';
 import { formatWait } from '../lib/rateLimit';
 import { timeAgo } from '../lib/timeAgo';
@@ -21,6 +21,18 @@ interface ResultsProps {
   onRetry: () => void;
   onDismissError: () => void;
   onClear: () => void;
+}
+
+// A grid cell that rises in once, on mount, if its card is new. The flag and delay are frozen
+// at mount, so a re-render mid-animation can't cut the animation short or restart its delay.
+function IdeaCell({ fresh, delay, children }: { fresh: boolean; delay: number; children: ReactNode }) {
+  const [animate] = useState(fresh);
+  const [startDelay] = useState(delay);
+  return (
+    <div className={`grid min-w-0 grid-cols-1 ${animate ? 'animate-rise' : ''}`} style={animate ? { animationDelay: `${startDelay}ms` } : undefined}>
+      {children}
+    </div>
+  );
 }
 
 // Gaps shrink as the cards go (50, 40, 30, 20ms), so the row settles instead of ticking in.
@@ -76,6 +88,14 @@ export default function Results({
   }, [completedCount]);
 
   const pad = 'px-4 sm:px-6 lg:px-10';
+
+  // Cards already shown in this view (or on screen when it mounted) don't rise in again,
+  // so switching between runs is instant. A new run's cards and a new variation still do.
+  const [shownIds] = useState(() => new Set(batches.flatMap((b) => b.projects.map((p) => p.id))));
+  useEffect(() => {
+    activeBatch?.projects.forEach((p) => shownIds.add(p.id));
+  });
+  let freshIndex = 0;
 
   const waiting = waitLeft > 0;
   useEffect(() => {
@@ -139,16 +159,20 @@ export default function Results({
                 />
               ))}
 
-            {activeBatch?.projects.map((project, i) => (
-              <div key={project.id} className="grid min-w-0 grid-cols-1 animate-rise" style={{ animationDelay: `${STAGGER_MS[Math.min(i, STAGGER_MS.length - 1)]}ms` }}>
-                <ProjectCard
-                  mode="result"
-                  project={project}
-                  refining={refining[project.id]}
-                  onRefine={(direction) => onRefine(activeBatch.id, project, direction)}
-                />
-              </div>
-            ))}
+            {activeBatch?.projects.map((project) => {
+              const fresh = !shownIds.has(project.id);
+              const delay = fresh ? STAGGER_MS[Math.min(freshIndex++, STAGGER_MS.length - 1)] : 0;
+              return (
+                <IdeaCell key={project.id} fresh={fresh} delay={delay}>
+                  <ProjectCard
+                    mode="result"
+                    project={project}
+                    refining={refining[project.id]}
+                    onRefine={(direction) => onRefine(activeBatch.id, project, direction)}
+                  />
+                </IdeaCell>
+              );
+            })}
             {/* Variations are appended, so their loading cells go at the end, where they'll land. */}
             {activeBatch?.projects
               .filter((project) => refining[project.id])
@@ -172,7 +196,7 @@ export default function Results({
                         disabled={!!pending}
                         onClick={() => onSelectBatch(batch.id)}
                         title={fullRunLabel(batch)}
-                        className="flex h-8 max-w-full items-center rounded-full border border-border px-3 text-[13px] text-muted transition-[transform,color,border-color] duration-150 ease-out-soft hover:text-fg active:scale-[0.97] disabled:opacity-50 aria-pressed:border-fg aria-pressed:text-fg [@media(pointer:coarse)]:h-10"
+                        className="flex h-8 max-w-full items-center rounded-full border border-border px-3 text-[13px] text-muted transition-[transform,color,border-color] duration-150 ease-out-soft hover:text-fg motion-safe:active:scale-[0.97] disabled:opacity-50 aria-pressed:border-fg aria-pressed:text-fg [@media(pointer:coarse)]:h-10"
                       >
                         {/* The stack truncates; the time never does, so runs with the same stack stay tellable apart. */}
                         <span className="min-w-0 truncate">{runLabel(batch)}</span>

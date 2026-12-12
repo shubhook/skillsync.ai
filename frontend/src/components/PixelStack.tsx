@@ -7,6 +7,7 @@ interface PixelStackProps {
 
 const CELL = 9; // CSS px per dot
 const WORD_SECONDS = 2.8; // how long each name stays up
+const FRAME_MS = 50; // 20fps
 
 // Same pseudo-random value for the same cell, so a name dissolves in a stable pattern.
 const noise = (n: number) => {
@@ -61,6 +62,9 @@ export default function PixelStack({ names }: PixelStackProps) {
     let running = false;
     let visible = true;
     let lastCaption = '';
+    let lastDraw = -Infinity;
+    // Read once and on theme change, not every frame: getComputedStyle forces a style recalc.
+    let color = getComputedStyle(canvas).color;
 
     const draw = (seconds: number) => {
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -98,7 +102,7 @@ export default function PixelStack({ names }: PixelStackProps) {
       const ox = (w - cols * CELL) / 2;
       const oy = (h - rows * CELL) / 2;
       ctx.clearRect(0, 0, w, h);
-      ctx.fillStyle = getComputedStyle(canvas).color;
+      ctx.fillStyle = color;
       for (let k = 0; k < lit.length; k++) {
         const r = noise(k + index * 7);
         const on = lit[k] === 1 && phase > r * 0.7 && phase < 2.1 + r * 0.6;
@@ -110,9 +114,14 @@ export default function PixelStack({ names }: PixelStackProps) {
       ctx.globalAlpha = 1;
     };
 
+    // Dots are either on or off, so 20 frames a second looks the same as 60 and fits the
+    // stepped dot-matrix look, at a third of the main-thread work.
     const loop = (now: number) => {
       if (!running) return;
-      draw((now - start) / 1000);
+      if (now - lastDraw >= FRAME_MS) {
+        lastDraw = now;
+        draw((now - start) / 1000);
+      }
       frame = requestAnimationFrame(loop);
     };
     const sync = () => {
@@ -138,7 +147,10 @@ export default function PixelStack({ names }: PixelStackProps) {
     const resize = new ResizeObserver(redraw);
     resize.observe(canvas);
     // The dot color follows the theme. When the animation is paused, repaint on a theme switch.
-    const theme = new MutationObserver(redraw);
+    const theme = new MutationObserver(() => {
+      color = getComputedStyle(canvas).color;
+      redraw();
+    });
     theme.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
     document.addEventListener('visibilitychange', sync);
     // Glyph shapes depend on the web font, so drop the cached shapes once it arrives.
