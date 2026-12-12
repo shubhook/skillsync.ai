@@ -167,8 +167,11 @@ export default function PixelStack({ names }: PixelStackProps) {
         <canvas ref={canvasRef} aria-hidden="true" className="absolute inset-0 block h-full w-full text-fg" />
       </div>
       <div className="flex items-center justify-between gap-3 border-t border-border px-4 py-3 text-[13px] text-muted sm:px-5">
-        <span>Your stack, one tech at a time</span>
-        <span className="truncate font-medium text-fg">{caption || 'Pick a tech below'}</span>
+        {/* One line at every width, so the row doesn't change height as names cycle. */}
+        <span className="shrink-0 whitespace-nowrap">
+          Your stack<span className="max-sm:hidden">, one tech at a time</span>
+        </span>
+        <span className="min-w-0 truncate font-medium text-fg" title={caption || undefined}>{caption || 'Pick a tech below'}</span>
       </div>
     </div>
   );

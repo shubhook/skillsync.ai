@@ -169,9 +169,11 @@ export default function Results({
                         disabled={!!pending}
                         onClick={() => onSelectBatch(batch.id)}
                         title={fullRunLabel(batch)}
-                        className="h-8 max-w-full truncate rounded-full border border-border px-3 text-[13px] text-muted transition-[transform,color,border-color] duration-150 ease-out-soft hover:text-fg active:scale-[0.97] disabled:opacity-50 aria-pressed:border-fg aria-pressed:text-fg [@media(pointer:coarse)]:h-10"
+                        className="flex h-8 max-w-full items-center rounded-full border border-border px-3 text-[13px] text-muted transition-[transform,color,border-color] duration-150 ease-out-soft hover:text-fg active:scale-[0.97] disabled:opacity-50 aria-pressed:border-fg aria-pressed:text-fg [@media(pointer:coarse)]:h-10"
                       >
-                        {runLabel(batch)} · {timeAgo(batch.createdAt, now)}
+                        {/* The stack truncates; the time never does, so runs with the same stack stay tellable apart. */}
+                        <span className="min-w-0 truncate">{runLabel(batch)}</span>
+                        <span className="shrink-0 whitespace-pre"> · {timeAgo(batch.createdAt, now)}</span>
                       </button>
                     </li>
                   );

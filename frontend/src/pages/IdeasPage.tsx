@@ -14,6 +14,9 @@ interface IdeasPageProps {
   onClear: () => void;
 }
 
+// Techs named in the header before the rest collapse into "+N more".
+const HEADER_TECHS = 5;
+
 const batchKey = (batch: Batch) => stateKey({ stack: batch.techs.map((t) => t.name), preferences: batch.preferences });
 
 // /ideas?stack=...: shows ideas for the stack in the URL. Arriving with a stack and
@@ -55,6 +58,17 @@ const IdeasPage = forwardRef<HTMLHeadingElement, IdeasPageProps>(function IdeasP
   };
 
   const pad = 'px-4 sm:px-6 lg:px-10';
+  // A full 20-tech stack runs 12 lines on a phone. Show the first few and a count;
+  // the full list is one click away and always in Edit stack.
+  const [showAllTechs, setShowAllTechs] = useState(false);
+  const techsKey = techs.map((t) => t.name).join('\n');
+  const [expandedFor, setExpandedFor] = useState(techsKey);
+  if (expandedFor !== techsKey) {
+    setExpandedFor(techsKey);
+    setShowAllTechs(false);
+  }
+  const shownTechs = showAllTechs ? techs : techs.slice(0, HEADER_TECHS);
+  const hiddenTechs = techs.length - shownTechs.length;
 
   return (
     <>
@@ -64,7 +78,7 @@ const IdeasPage = forwardRef<HTMLHeadingElement, IdeasPageProps>(function IdeasP
           <span className="block text-[13px] font-normal text-muted">Ideas for</span>
           <span className="block text-[22px] font-semibold leading-snug tracking-[-0.02em] text-fg [overflow-wrap:break-word]">
             {techs.length
-              ? techs.map((t, i) => (
+              ? shownTechs.map((t, i) => (
                   <Fragment key={t.name}>
                     {/* Real spaces around the slash, so lines break between names, never inside one. */}
                     {i > 0 && <> <span className="font-normal text-border-strong" aria-hidden="true">/</span> </>}
@@ -72,6 +86,18 @@ const IdeasPage = forwardRef<HTMLHeadingElement, IdeasPageProps>(function IdeasP
                   </Fragment>
                 ))
               : 'No stack yet'}
+            {hiddenTechs > 0 && (
+              <>
+                {' '}
+                <button
+                  type="button"
+                  onClick={() => setShowAllTechs(true)}
+                  className="whitespace-nowrap text-base font-normal tracking-normal text-muted underline decoration-border-strong underline-offset-4 hover:text-fg"
+                >
+                  +{hiddenTechs} more
+                </button>
+              </>
+            )}
             {preferences.level && <span className="ml-2 whitespace-nowrap text-sm font-normal tracking-normal text-muted">{preferences.level}</span>}
           </span>
         </h1>

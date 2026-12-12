@@ -12,14 +12,19 @@ import { bookmarksToMarkdown, downloadText } from '../lib/markdown';
 import type { BookmarkStatus } from '../types';
 
 const pad = 'px-4 sm:px-6 lg:px-10';
+// Cells are tall, so a long list renders in pages instead of all at once.
+const PAGE_SIZE = 24;
 
 // /saved: the ideas you kept, filtered by status, each with a status switch.
 export default function SavedPage() {
   const { bookmarks, removeBookmark, restoreBookmarks, setStatus, clearAllBookmarks } = useBookmarks();
   const toast = useToast();
   const [filter, setFilter] = useState<BookmarkStatus | 'all'>('all');
+  const [limit, setLimit] = useState(PAGE_SIZE);
 
-  const visible = filter === 'all' ? bookmarks : bookmarks.filter((b) => b.status === filter);
+  const matching = filter === 'all' ? bookmarks : bookmarks.filter((b) => b.status === filter);
+  const visible = matching.slice(0, limit);
+  const remaining = matching.length - visible.length;
   const count = (status: BookmarkStatus) => bookmarks.filter((b) => b.status === status).length;
   const filters: { value: BookmarkStatus | 'all'; label: string; tone?: BookmarkStatus; count: number }[] = [
     { value: 'all', label: 'All', count: bookmarks.length },
@@ -74,7 +79,10 @@ export default function SavedPage() {
               includeAny={false}
               options={filters}
               value={filter}
-              onChange={(value) => setFilter(value ?? 'all')}
+              onChange={(value) => {
+                setFilter(value ?? 'all');
+                setLimit(PAGE_SIZE);
+              }}
             />
           </div>
         </div>
@@ -104,6 +112,14 @@ export default function SavedPage() {
             </div>
           ))}
         </IdeaGrid>
+      )}
+
+      {remaining > 0 && (
+        <div className={`frame-section flex justify-center py-6 ${pad}`}>
+          <Action variant="ghost" onClick={() => setLimit((n) => n + PAGE_SIZE)}>
+            Show {Math.min(PAGE_SIZE, remaining)} more <span className="text-muted">of {remaining}</span>
+          </Action>
+        </div>
       )}
     </>
   );

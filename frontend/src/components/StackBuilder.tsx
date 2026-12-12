@@ -68,7 +68,7 @@ export default function StackBuilder({
         <p className="text-[13px] text-muted">{techs.length ? `${techs.length} selected` : 'Nothing selected'}</p>
       </div>
 
-      <div className="grid grid-cols-3 border-l border-t border-border sm:grid-cols-4 lg:grid-cols-6">
+      <div className="grid grid-cols-2 border-l border-t border-border min-[360px]:grid-cols-3 sm:grid-cols-4 lg:grid-cols-6">
         {[...POPULAR_TECHS.map((name) => findCatalogTech(name) ?? { name, category: 'others' as const }), ...extras].map((tech) => {
           const on = has(tech.name);
           return (
