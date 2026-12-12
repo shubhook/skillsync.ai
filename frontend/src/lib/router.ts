@@ -1,12 +1,12 @@
 import { MouseEvent, useSyncExternalStore } from 'react';
 
-// Two pages don't need a router library. Paths go through the History API, and
+// Three pages don't need a router library. Paths go through the History API, and
 // navigate() fires popstate so every useLocation() caller re-renders.
-export type Route = 'home' | 'ideas';
+export type Route = 'home' | 'ideas' | 'saved';
 
 export function routeOf(pathname: string): Route {
   const path = pathname.replace(/\/+$/, '') || '/';
-  return path === '/ideas' ? 'ideas' : 'home';
+  return path === '/ideas' ? 'ideas' : path === '/saved' ? 'saved' : 'home';
 }
 
 const subscribe = (onChange: () => void) => {

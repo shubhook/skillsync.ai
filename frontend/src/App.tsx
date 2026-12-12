@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
-import BookmarksDrawer from './components/BookmarksDrawer';
 import ErrorBoundary from './components/ErrorBoundary';
 import { BookmarksProvider } from './context/BookmarksProvider';
 import { ToastProvider } from './context/ToastProvider';
@@ -12,6 +11,7 @@ import { techsFromNames } from './lib/stack';
 import { readUrlState, writeUrlState } from './lib/urlState';
 import HomePage from './pages/HomePage';
 import IdeasPage from './pages/IdeasPage';
+import SavedPage from './pages/SavedPage';
 import type { Preferences, Tech } from './types';
 import DataToggle from './dev/DataToggle';
 import { activeFixture } from './dev/fixtures';
@@ -30,7 +30,6 @@ function AppContent() {
   const [initial] = useState(() => readUrlState(window.location.search));
   const [techs, setTechs] = useState<Tech[]>(() => techsFromNames(fixtureStack() ?? initial.stack));
   const [preferences, setPreferences] = useState<Preferences>(initial.preferences);
-  const [bookmarksOpen, setBookmarksOpen] = useState(false);
   const resultsHeadingRef = useRef<HTMLHeadingElement>(null);
   const generator = useGenerator();
   const toast = useToast();
@@ -81,8 +80,7 @@ function AppContent() {
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[70] focus:rounded-tight focus:bg-accent focus:px-4 focus:py-2 focus:text-accent-ink">
         Skip to content
       </a>
-      <Navbar route={route} onOpenBookmarks={() => setBookmarksOpen(true)} />
-      <BookmarksDrawer open={bookmarksOpen} onClose={() => setBookmarksOpen(false)} />
+      <Navbar route={route} />
 
       <main id="main" className="frame flex-1">
         {route === 'home' ? (
@@ -94,6 +92,10 @@ function AppContent() {
             onGenerate={() => showIdeas()}
             onTryExample={tryExample}
           />
+        ) : route === 'saved' ? (
+          <div className="frame-section">
+            <SavedPage />
+          </div>
         ) : (
           <div className="frame-section">
             <ErrorBoundary onReset={() => generator.clearBatches()}>

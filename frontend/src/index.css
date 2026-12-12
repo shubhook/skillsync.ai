@@ -302,20 +302,28 @@
 }
 
 /* Reduced motion means no movement, not no feedback. Entrances and exits become plain fades,
-   press-scale and chevron turns go, and the loading spinner keeps turning so progress stays visible. */
+   press-scale and chevron turns go, and the dot loader holds still at partial opacity. */
+/* Written out here, not in tailwind.config.js: Tailwind only emits keyframes for
+   animate-* classes in use, and these are only referenced by name below. */
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-rise,
-  .animate-slide-in,
   .animate-menu-in,
   .animate-toast-in {
     animation-name: fade-in;
   }
-  .animate-slide-out,
   .animate-toast-out {
     animation-name: fade-out;
-  }
-  .animate-shimmer {
-    animation: none;
   }
   .animate-pixel {
     animation: none;

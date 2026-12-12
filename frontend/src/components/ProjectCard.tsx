@@ -25,8 +25,8 @@ type ProjectCardProps =
   | { mode: 'bookmark'; project: BookmarkedProject; onStatusChange: (status: BookmarkStatus) => void; onRemove: () => void };
 
 // A project brief: what it takes (difficulty, time), what it is, what it's built with.
-// Details hold what you'll learn, resources, and the README copy. Results render as
-// cells of the framed idea grid; bookmarks as compact cards.
+// Details hold what you'll learn and resources. Renders as a cell of the framed idea grid,
+// on /ideas (with Refine) and on /saved (with a status and Remove).
 export default function ProjectCard(props: ProjectCardProps) {
   const { project, mode } = props;
   const detailsId = useId();
@@ -34,7 +34,6 @@ export default function ProjectCard(props: ProjectCardProps) {
   const { isBookmarked, toggleBookmark, restoreBookmarks } = useBookmarks();
   const toast = useToast();
   const saved = isBookmarked(project);
-  const cell = mode === 'result';
 
   const variationOf = mode === 'result' ? props.project.variationOf : undefined;
   const refining = mode === 'result' ? props.refining : undefined;
@@ -51,14 +50,14 @@ export default function ProjectCard(props: ProjectCardProps) {
   const toggleSave = () => {
     const removed = toggleBookmark(project);
     if (removed) {
-      toast({ message: 'Removed from bookmarks', action: { label: 'Undo', onClick: () => restoreBookmarks([removed]) } });
+      toast({ message: 'Removed from saved', action: { label: 'Undo', onClick: () => restoreBookmarks([removed]) } });
     } else {
-      toast({ message: 'Saved to bookmarks', action: { label: 'Undo', onClick: () => toggleBookmark(project) } });
+      toast({ message: 'Saved', action: { label: 'Undo', onClick: () => toggleBookmark(project) } });
     }
   };
 
   return (
-    <Card density={cell ? 'cell' : 'compact'}>
+    <Card density="cell">
       <div className="flex items-center justify-between gap-3">
         <p className="flex min-w-0 items-center gap-1.5 text-[13px] text-muted">
           <DifficultyMeter difficulty={project.difficulty} />
@@ -83,7 +82,7 @@ export default function ProjectCard(props: ProjectCardProps) {
           />
         )}
         {mode === 'bookmark' && (
-          <Action variant="icon" onClick={props.onRemove} aria-label={`Remove ${project.title} from bookmarks`} title="Remove" className="-my-1 -mr-2">
+          <Action variant="icon" onClick={props.onRemove} aria-label={`Remove ${project.title} from saved`} title="Remove" className="-my-1 -mr-2">
             <TrashIcon className="h-4 w-4" />
           </Action>
         )}
@@ -97,9 +96,7 @@ export default function ProjectCard(props: ProjectCardProps) {
       )}
 
       <h3
-        className={`font-semibold text-fg [overflow-wrap:break-word] ${
-          cell ? `${variationOf ? 'mt-1.5' : 'mt-4'} text-[20px] leading-tight tracking-[-0.02em]` : 'mt-2 text-base font-medium leading-snug'
-        }`}
+        className={`text-[20px] font-semibold leading-tight tracking-[-0.02em] text-fg [overflow-wrap:break-word] ${variationOf ? 'mt-1.5' : 'mt-4'}`}
       >
         {project.title}
       </h3>
@@ -156,9 +153,9 @@ export default function ProjectCard(props: ProjectCardProps) {
       </div>
 
       {/* mt-auto pins the actions to the bottom so cells in a row line up. */}
-      <div className={`flex min-w-0 flex-wrap items-center gap-2 ${cell ? 'mt-auto pt-6' : 'mt-4'}`}>
+      <div className="mt-auto flex min-w-0 flex-wrap items-center gap-2 pt-6">
         {mode === 'bookmark' && (
-          <div className="min-w-0 max-w-full flex-1 basis-60">
+          <div className="min-w-0 max-w-full basis-full">
             <Segmented
               label={`Status of ${project.title}`}
               hideLabel
@@ -184,7 +181,7 @@ export default function ProjectCard(props: ProjectCardProps) {
               variant="icon"
               onClick={toggleSave}
               aria-pressed={saved}
-              aria-label={saved ? `Remove ${project.title} from bookmarks` : `Save ${project.title} to bookmarks`}
+              aria-label={saved ? `Remove ${project.title} from saved` : `Save ${project.title}`}
               title={saved ? 'Saved' : 'Save'}
               className="-mr-2"
             >

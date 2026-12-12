@@ -5,10 +5,9 @@ import { BookmarkIcon } from './icons';
 
 interface NavbarProps {
   route: Route;
-  onOpenBookmarks: () => void;
 }
 
-export default function Navbar({ route, onOpenBookmarks }: NavbarProps) {
+export default function Navbar({ route }: NavbarProps) {
   const { bookmarks } = useBookmarks();
 
   return (
@@ -27,17 +26,18 @@ export default function Navbar({ route, onOpenBookmarks }: NavbarProps) {
           >
             Ideas
           </a>
-          <button
-            type="button"
-            className="action"
+          <a
+            href="/saved"
+            onClick={onLinkClick}
+            aria-current={route === 'saved' ? 'page' : undefined}
+            aria-label={bookmarks.length > 0 ? `Saved, ${bookmarks.length} ${bookmarks.length === 1 ? 'idea' : 'ideas'}` : 'Saved'}
+            className="action aria-[current=page]:border-fg"
             data-variant="ghost"
-            onClick={onOpenBookmarks}
-            aria-label={bookmarks.length > 0 ? `Bookmarks, ${bookmarks.length} saved` : 'Bookmarks'}
           >
             <BookmarkIcon className="h-4 w-4 text-muted" />
-            <span className="hidden sm:inline">Bookmarks</span>
+            <span className="hidden sm:inline">Saved</span>
             {bookmarks.length > 0 && <span className="font-mono text-xs tabular-nums text-muted">{bookmarks.length}</span>}
-          </button>
+          </a>
           <a
             href="https://github.com/shubhook/skillsync.ai"
             target="_blank"

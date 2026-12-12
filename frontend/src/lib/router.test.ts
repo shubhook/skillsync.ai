@@ -6,6 +6,7 @@ describe('routeOf', () => {
     expect(routeOf('/')).toBe('home');
     expect(routeOf('/ideas')).toBe('ideas');
     expect(routeOf('/ideas/')).toBe('ideas');
+    expect(routeOf('/saved')).toBe('saved');
   });
 
   it('sends unknown paths home', () => {

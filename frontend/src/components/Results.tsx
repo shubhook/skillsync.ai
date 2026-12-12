@@ -3,6 +3,7 @@ import type { PendingBatch, RateLimit } from '../hooks/useGenerator';
 import { formatWait } from '../lib/rateLimit';
 import { timeAgo } from '../lib/timeAgo';
 import type { Batch, RefineDirection, ResultProject } from '../types';
+import IdeaGrid from './IdeaGrid';
 import ProjectCard, { SkeletonCard } from './ProjectCard';
 import Action from './ui/Action';
 import { AlertIcon, CloseIcon, RefreshIcon } from './icons';
@@ -119,10 +120,7 @@ export default function Results({
       )}
 
       {(pending || activeBatch) && (
-        <div className="frame-section">
-          {/* -1px right and bottom: each cell draws its right and bottom line, and the
-              last column and row fall on the frame's own lines instead of doubling them. */}
-          <div id="batch-panel" className="-mb-px -mr-px grid sm:grid-cols-2 lg:grid-cols-3">
+        <IdeaGrid id="batch-panel">
             {pending &&
               Array.from({ length: pending.count }, (_, i) => (
                 <SkeletonCard
@@ -152,8 +150,7 @@ export default function Results({
                 {refining[project.id] && <SkeletonCard status={REFINE_STATUS[refining[project.id]]} />}
               </Fragment>
             ))}
-          </div>
-        </div>
+        </IdeaGrid>
       )}
 
       {batches.length > 0 && (
