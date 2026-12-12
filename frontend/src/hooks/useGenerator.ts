@@ -34,6 +34,8 @@ export interface PendingBatch {
   count: number;
 }
 
+export type Generator = ReturnType<typeof useGenerator>;
+
 export function useGenerator() {
   const [batches, setBatches] = useState<Batch[]>(loadBatches);
   const [activeBatchId, setActiveBatchId] = useState<string | null>(() => batches.at(-1)?.id ?? null);

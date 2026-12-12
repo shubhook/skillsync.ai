@@ -1,26 +1,32 @@
-import { useEffect, useRef, useState } from "react";
-import Navbar from "./components/Navbar";
-import Footer from "./components/Footer";
-import BuilderPanel from "./components/BuilderPanel";
-import Results from "./components/Results";
-import BookmarksDrawer from "./components/BookmarksDrawer";
-import ErrorBoundary from "./components/ErrorBoundary";
-import { BookmarksProvider } from "./context/BookmarksProvider";
-import { ToastProvider } from "./context/ToastProvider";
-import { useToast } from "./context/ToastContext";
-import { useGenerator } from "./hooks/useGenerator";
-import { techsFromNames } from "./lib/stack";
-import { readUrlState, writeUrlState } from "./lib/urlState";
-import type { Preferences, Tech } from "./types";
-import DataToggle from "./dev/DataToggle";
-import { activeFixture } from "./dev/fixtures";
+import { useEffect, useRef, useState } from 'react';
+import Navbar from './components/Navbar';
+import Footer from './components/Footer';
+import BookmarksDrawer from './components/BookmarksDrawer';
+import ErrorBoundary from './components/ErrorBoundary';
+import { BookmarksProvider } from './context/BookmarksProvider';
+import { ToastProvider } from './context/ToastProvider';
+import { useToast } from './context/ToastContext';
+import { useGenerator } from './hooks/useGenerator';
+import { navigate, routeOf, useLocation } from './lib/router';
+import { techsFromNames } from './lib/stack';
+import { readUrlState, writeUrlState } from './lib/urlState';
+import HomePage from './pages/HomePage';
+import IdeasPage from './pages/IdeasPage';
+import type { Preferences, Tech } from './types';
+import DataToggle from './dev/DataToggle';
+import { activeFixture } from './dev/fixtures';
 
 const fixtureStack = () => (import.meta.env.DEV ? activeFixture()?.stack : undefined);
 
-// Below the lg breakpoint the results sit under the builder, so we scroll to them.
-const isSingleColumn = () => window.matchMedia("(max-width: 1023px)").matches;
+// Dev only: keep the fixture choice (?data=) across URL rewrites.
+function withDataParam(query: string) {
+  const data = import.meta.env.DEV ? new URLSearchParams(window.location.search).get('data') : null;
+  return data ? `${query}${query ? '&' : '?'}data=${encodeURIComponent(data)}` : query;
+}
 
 function AppContent() {
+  const location = useLocation();
+  const route = routeOf(window.location.pathname);
   const [initial] = useState(() => readUrlState(window.location.search));
   const [techs, setTechs] = useState<Tech[]>(() => techsFromNames(fixtureStack() ?? initial.stack));
   const [preferences, setPreferences] = useState<Preferences>(initial.preferences);
@@ -29,42 +35,45 @@ function AppContent() {
   const generator = useGenerator();
   const toast = useToast();
 
-  // Keep the stack and preferences in the URL so refresh and shared links restore them.
+  // On the home page the stack and preferences live in the URL, so refresh and shared links restore them.
   useEffect(() => {
-    let query = writeUrlState({ stack: techs.map((t) => t.name), preferences });
-    // Dev only: keep the fixture choice (?data=) across URL rewrites.
-    const data = import.meta.env.DEV ? new URLSearchParams(window.location.search).get("data") : null;
-    if (data) query += `${query ? "&" : "?"}data=${encodeURIComponent(data)}`;
-    window.history.replaceState(null, "", `${window.location.pathname}${query}`);
-  }, [techs, preferences]);
+    if (route !== 'home') return;
+    const query = withDataParam(writeUrlState({ stack: techs.map((t) => t.name), preferences }));
+    window.history.replaceState(null, '', `/${query}`);
+  }, [route, techs, preferences]);
+
+  // A shared /ideas link carries its own stack. The builder follows it, so Edit stack starts from there.
+  useEffect(() => {
+    if (route !== 'ideas') return;
+    const state = readUrlState(window.location.search);
+    if (state.stack.length === 0) return;
+    setTechs(techsFromNames(state.stack));
+    setPreferences(state.preferences);
+  }, [route, location]);
 
   // After a batch lands, move focus to the results so keyboard and screen reader users follow along.
   useEffect(() => {
-    if (generator.completedCount > 0 && isSingleColumn()) {
-      resultsHeadingRef.current?.focus({ preventScroll: true });
-    }
+    if (generator.completedCount > 0) resultsHeadingRef.current?.focus({ preventScroll: true });
   }, [generator.completedCount]);
 
   useEffect(() => {
-    if (generator.refineError) toast({ message: generator.refineError.message, tone: "error" });
+    if (generator.refineError) toast({ message: generator.refineError.message, tone: 'error' });
   }, [generator.refineError, toast]);
 
-  const generate = (forTechs: Tech[] = techs) => {
-    generator.generate(forTechs, preferences);
-    if (isSingleColumn()) {
-      resultsHeadingRef.current?.scrollIntoView({ block: "start" });
-    }
+  // Generating means going to /ideas for this stack. The ideas page decides whether to call the API.
+  const showIdeas = (forTechs: Tech[] = techs) => {
+    navigate(`/ideas${withDataParam(writeUrlState({ stack: forTechs.map((t) => t.name), preferences }))}`);
   };
 
   const tryExample = (names: string[]) => {
     const exampleTechs = techsFromNames(names);
     setTechs(exampleTechs);
-    generate(exampleTechs);
+    showIdeas(exampleTechs);
   };
 
   const clearHistory = () => {
     const previous = generator.clearBatches();
-    toast({ message: "Cleared results", action: { label: "Undo", onClick: () => generator.restoreBatches(previous) } });
+    toast({ message: 'Cleared results', action: { label: 'Undo', onClick: () => generator.restoreBatches(previous) } });
   };
 
   return (
@@ -72,48 +81,25 @@ function AppContent() {
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[70] focus:rounded-tight focus:bg-accent focus:px-4 focus:py-2 focus:text-accent-ink">
         Skip to content
       </a>
-      <Navbar onOpenBookmarks={() => setBookmarksOpen(true)} />
+      <Navbar route={route} onOpenBookmarks={() => setBookmarksOpen(true)} />
       <BookmarksDrawer open={bookmarksOpen} onClose={() => setBookmarksOpen(false)} />
 
       <main id="main" className="frame frame-section flex-1 px-4 pb-16 pt-6 sm:px-6 lg:px-10 lg:pt-12">
-        <div className="mb-6 max-w-xl animate-rise lg:mb-8">
-          <h1 className="text-[28px] font-semibold leading-tight tracking-[-0.03em] text-fg sm:text-[32px]">Find your next project</h1>
-          <p className="mt-2 text-[15px] text-muted">
-            Three project ideas for the stack you already know, each with a difficulty, a time estimate and links to start.
-          </p>
-        </div>
-
-        <div className="grid gap-8 lg:grid-cols-[360px_minmax(0,1fr)] lg:items-start lg:gap-10">
-          {/* Capped to the viewport so the Generate button stays reachable on short screens. */}
-          <div className="min-w-0 lg:sticky lg:top-20 lg:max-h-[calc(100dvh-6rem)] lg:overflow-y-auto lg:rounded-soft">
-            <BuilderPanel
-              techs={techs}
-              preferences={preferences}
-              generating={!!generator.pending}
-              onTechsChange={setTechs}
-              onPreferencesChange={setPreferences}
-              onGenerate={() => generate()}
-              onTryExample={tryExample}
-            />
-          </div>
-
+        {route === 'home' ? (
+          <HomePage
+            techs={techs}
+            preferences={preferences}
+            generating={!!generator.pending}
+            onTechsChange={setTechs}
+            onPreferencesChange={setPreferences}
+            onGenerate={() => showIdeas()}
+            onTryExample={tryExample}
+          />
+        ) : (
           <ErrorBoundary onReset={() => generator.clearBatches()}>
-            <Results
-              ref={resultsHeadingRef}
-              batches={generator.batches}
-              activeBatchId={generator.activeBatchId}
-              pending={generator.pending}
-              refining={generator.refining}
-              error={generator.error}
-              completedCount={generator.completedCount}
-              onSelectBatch={generator.setActiveBatchId}
-              onRefine={generator.refine}
-              onRetry={() => generate()}
-              onDismissError={generator.dismissError}
-              onClear={clearHistory}
-            />
+            <IdeasPage ref={resultsHeadingRef} search={window.location.search} generator={generator} onClear={clearHistory} />
           </ErrorBoundary>
-        </div>
+        )}
       </main>
 
       <div className="frame">
