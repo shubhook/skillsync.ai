@@ -4,7 +4,7 @@ import { useToast } from '../context/ToastContext';
 import { STATUS_OPTIONS } from '../data/catalog';
 import { projectToMarkdown } from '../lib/markdown';
 import { isSafeUrl } from '../lib/url';
-import type { BookmarkedProject, BookmarkStatus, Project, RefineDirection, ResultProject } from '../types';
+import type { BookmarkedProject, BookmarkStatus, RefineDirection, ResultProject } from '../types';
 import Action from './ui/Action';
 import Card from './ui/Card';
 import DifficultyMeter from './ui/DifficultyMeter';
@@ -22,11 +22,11 @@ const DIRECTION_LABELS: Record<RefineDirection, string> = {
 
 type ProjectCardProps =
   | { mode: 'result'; project: ResultProject; refining?: RefineDirection; onRefine: (direction: RefineDirection) => void }
-  | { mode: 'bookmark'; project: BookmarkedProject; onStatusChange: (status: BookmarkStatus) => void; onRemove: () => void }
-  | { mode: 'sample'; project: Project };
+  | { mode: 'bookmark'; project: BookmarkedProject; onStatusChange: (status: BookmarkStatus) => void; onRemove: () => void };
 
 // A project brief: what it takes (difficulty, time), what it is, what it's built with.
-// Details hold what you'll learn, resources, and the README copy.
+// Details hold what you'll learn, resources, and the README copy. Results render as
+// cells of the framed idea grid; bookmarks as compact cards.
 export default function ProjectCard(props: ProjectCardProps) {
   const { project, mode } = props;
   const detailsId = useId();
@@ -34,10 +34,10 @@ export default function ProjectCard(props: ProjectCardProps) {
   const { isBookmarked, toggleBookmark, restoreBookmarks } = useBookmarks();
   const toast = useToast();
   const saved = isBookmarked(project);
+  const cell = mode === 'result';
 
   const variationOf = mode === 'result' ? props.project.variationOf : undefined;
   const refining = mode === 'result' ? props.refining : undefined;
-  const starter = project.resources.find((r) => isSafeUrl(r.url));
 
   const copyMarkdown = async () => {
     try {
@@ -58,29 +58,29 @@ export default function ProjectCard(props: ProjectCardProps) {
   };
 
   return (
-    <Card density={mode === 'bookmark' ? 'compact' : 'default'}>
+    <Card density={cell ? 'cell' : 'compact'}>
       <div className="flex items-center justify-between gap-3">
         <p className="flex min-w-0 items-center gap-1.5 text-[13px] text-muted">
           <DifficultyMeter difficulty={project.difficulty} />
           <span className="ml-0.5 text-fg">{project.difficulty}</span>
-          {[project.estimatedTime, mode === 'sample' && 'Example'].filter(Boolean).map((part) => (
-            <span key={String(part)} className="flex min-w-0 items-center gap-1.5">
+          {project.estimatedTime && (
+            <span className="flex min-w-0 items-center gap-1.5">
               <span className="text-faint" aria-hidden="true">·</span>
-              <span className="truncate" title={String(part)}>{part}</span>
+              <span className="truncate" title={project.estimatedTime}>{project.estimatedTime}</span>
             </span>
-          ))}
+          )}
         </p>
         {mode === 'result' && (
-          <Action
-            variant="icon"
-            onClick={toggleSave}
-            aria-pressed={saved}
-            aria-label={saved ? `Remove ${project.title} from bookmarks` : `Save ${project.title} to bookmarks`}
-            title={saved ? 'Saved' : 'Save'}
-            className="-my-1 -mr-2"
-          >
-            <BookmarkIcon className="h-4 w-4" filled={saved} />
-          </Action>
+          <Menu
+            align="end"
+            disabled={!!refining}
+            trigger={<><SlidersIcon className="h-4 w-4 text-muted" /> Refine</>}
+            items={[
+              { label: 'More like this', icon: <LayersIcon className="h-4 w-4" />, onSelect: () => props.onRefine('similar') },
+              { label: 'Easier version', icon: <ArrowDownIcon className="h-4 w-4" />, onSelect: () => props.onRefine('easier'), disabled: project.difficulty === 'Beginner' },
+              { label: 'Harder version', icon: <ArrowUpIcon className="h-4 w-4" />, onSelect: () => props.onRefine('harder'), disabled: project.difficulty === 'Advanced' },
+            ]}
+          />
         )}
         {mode === 'bookmark' && (
           <Action variant="icon" onClick={props.onRemove} aria-label={`Remove ${project.title} from bookmarks`} title="Remove" className="-my-1 -mr-2">
@@ -89,33 +89,41 @@ export default function ProjectCard(props: ProjectCardProps) {
         )}
       </div>
 
-      <h3 className={`mt-2 font-medium leading-snug text-fg [overflow-wrap:anywhere] ${mode === 'bookmark' ? 'text-base' : 'text-[17px]'}`}>{project.title}</h3>
-
       {variationOf && (
-        <p className="mt-1 flex items-center gap-1 text-xs text-muted">
-          <CornerDownRightIcon className="h-3.5 w-3.5 flex-none text-faint" />
+        <p className="mt-3 flex items-center gap-1 text-xs text-accent">
+          <CornerDownRightIcon className="h-3.5 w-3.5 flex-none" />
           <span className="truncate" title={variationOf.title}>{DIRECTION_LABELS[variationOf.direction]} "{variationOf.title}"</span>
         </p>
       )}
 
+      <h3
+        className={`font-semibold text-fg [overflow-wrap:break-word] ${
+          cell ? `${variationOf ? 'mt-1.5' : 'mt-4'} text-[20px] leading-tight tracking-[-0.02em]` : 'mt-2 text-base font-medium leading-snug'
+        }`}
+      >
+        {project.title}
+      </h3>
+
       {project.description && (
-        <p className={`mt-2 text-sm leading-relaxed text-muted [overflow-wrap:anywhere] ${expanded ? '' : 'line-clamp-3'}`}>{project.description}</p>
+        <p className={`mt-2 text-[15px] leading-relaxed text-muted [overflow-wrap:break-word] ${expanded ? '' : 'line-clamp-4'}`}>{project.description}</p>
       )}
 
       {project.techStack.length > 0 && (
-        <ul className="mt-3 flex flex-wrap gap-x-3 gap-y-1 font-mono text-xs text-muted" aria-label="Tech stack">
-          {project.techStack.map((tech, i) => <li key={i} className="min-w-0 [overflow-wrap:anywhere]">{tech}</li>)}
+        <ul className="mt-4 flex flex-wrap gap-1.5" aria-label="Tech stack">
+          {project.techStack.map((tech, i) => (
+            <li key={i} className="min-w-0 rounded-full border border-border px-2 py-0.5 font-mono text-xs text-muted [overflow-wrap:anywhere]">{tech}</li>
+          ))}
         </ul>
       )}
 
-      <div id={detailsId} hidden={!expanded} className="mt-4 space-y-5 border-t border-border pt-4">
+      <div id={detailsId} hidden={!expanded} className="mt-5 space-y-5 border-t border-border pt-4">
         {project.learningOutcomes.length > 0 && (
           <div>
             <h4 className="mb-2 text-[13px] font-medium text-fg">What you'll learn</h4>
             <ul className="space-y-1.5">
               {project.learningOutcomes.map((outcome, i) => (
                 <li key={i} className="flex gap-2.5 text-sm text-muted">
-                  <span className="mt-2 h-1 w-1 flex-none rounded-full bg-faint" aria-hidden="true" />
+                  <span className="mt-2 h-1 w-1 flex-none bg-faint" aria-hidden="true" />
                   <span className="min-w-0 [overflow-wrap:anywhere]">{outcome}</span>
                 </li>
               ))}
@@ -125,9 +133,9 @@ export default function ProjectCard(props: ProjectCardProps) {
         {project.resources.length > 0 && (
           <div>
             <h4 className="mb-2 text-[13px] font-medium text-fg">Resources</h4>
-            <ul className="divide-y divide-border rounded-mid border border-border">
+            <ul className="divide-y divide-border border-y border-border">
               {project.resources.map((resource, i) => (
-                <li key={i} className="flex items-center justify-between gap-3 px-3 py-2.5">
+                <li key={i} className="flex items-center justify-between gap-3 py-2.5">
                   <div className="min-w-0">
                     <p className="text-sm leading-snug text-fg [overflow-wrap:anywhere]">{resource.name}</p>
                     <p className="text-xs text-faint">{resource.type}</p>
@@ -145,14 +153,10 @@ export default function ProjectCard(props: ProjectCardProps) {
             </ul>
           </div>
         )}
-        {mode !== 'sample' && (
-          <Action variant="ghost" onClick={copyMarkdown}>
-            <CopyIcon className="h-4 w-4 text-muted" /> Copy as README
-          </Action>
-        )}
       </div>
 
-      <div className="mt-4 flex min-w-0 flex-wrap items-center gap-2">
+      {/* mt-auto pins the actions to the bottom so cells in a row line up. */}
+      <div className={`flex min-w-0 flex-wrap items-center gap-2 ${cell ? 'mt-auto pt-6' : 'mt-4'}`}>
         {mode === 'bookmark' && (
           <div className="min-w-0 max-w-full flex-1 basis-60">
             <Segmented
@@ -171,56 +175,46 @@ export default function ProjectCard(props: ProjectCardProps) {
           <ChevronDownIcon className={`h-4 w-4 text-muted transition-transform duration-200 ease-out-soft ${expanded ? 'rotate-180' : ''}`} />
         </Action>
 
-        {mode === 'result' && (
-          <Menu
-            disabled={!!refining}
-            trigger={<><SlidersIcon className="h-4 w-4 text-muted" /> Adjust</>}
-            items={[
-              { label: 'More like this', icon: <LayersIcon className="h-4 w-4" />, onSelect: () => props.onRefine('similar') },
-              { label: 'Easier version', icon: <ArrowDownIcon className="h-4 w-4" />, onSelect: () => props.onRefine('easier'), disabled: project.difficulty === 'Beginner' },
-              { label: 'Harder version', icon: <ArrowUpIcon className="h-4 w-4" />, onSelect: () => props.onRefine('harder') },
-            ]}
-          />
-        )}
-
-        {starter && mode !== 'bookmark' && (
-          <Action as="a" variant="link" href={starter.url} target="_blank" rel="noopener noreferrer" className="ml-auto">
-            Starter docs <ArrowUpRightIcon className="h-3.5 w-3.5" />
-            <span className="sr-only"> for {project.title}: {starter.name} (opens in a new tab)</span>
+        <div className="ml-auto flex items-center gap-1">
+          <Action variant="icon" onClick={copyMarkdown} aria-label={`Copy ${project.title} as a README`} title="Copy as README">
+            <CopyIcon className="h-4 w-4" />
           </Action>
-        )}
+          {mode === 'result' && (
+            <Action
+              variant="icon"
+              onClick={toggleSave}
+              aria-pressed={saved}
+              aria-label={saved ? `Remove ${project.title} from bookmarks` : `Save ${project.title} to bookmarks`}
+              title={saved ? 'Saved' : 'Save'}
+              className="-mr-2"
+            >
+              <BookmarkIcon className="h-4 w-4" filled={saved} />
+            </Action>
+          )}
+        </div>
       </div>
-
     </Card>
   );
 }
 
-// Placeholder for a result card. Each row has the height of the matching row in ProjectCard
-// (meta, one title line, three clamped description lines, tech stack, actions),
-// so the card that replaces it doesn't push the page around. `status` replaces the meta row.
-export function SkeletonCard({ status }: { status?: ReactNode }) {
-  const bar = 'rounded-[4px] bg-[linear-gradient(90deg,rgb(var(--c-surface-2))_0%,rgb(var(--c-border))_50%,rgb(var(--c-surface-2))_100%)] bg-[length:200%_100%] animate-shimmer';
-  const line = (height: string, width: string, bar_ = 'h-3') => (
-    <div className={`flex ${height} items-center`} aria-hidden="true"><div className={`${bar_} ${width} ${bar}`} /></div>
-  );
+// A 10 x 3 dot grid that lights up dot by dot, a loader in the same dot-matrix
+// language as the hero. Delays come from a fixed scramble so it doesn't read as a sweep.
+export function PixelLoader() {
   return (
-    <Card as="div">
-      {status ? (
-        <p role="status" className="flex h-6 items-center gap-2 text-[13px] text-muted">{status}</p>
-      ) : (
-        line('h-6', 'w-36')
-      )}
-      <div className="mt-2">{line('h-[23.4px]', 'w-3/4', 'h-4')}</div>
-      <div className="mt-2">
-        {line('h-[22.75px]', 'w-full')}
-        {line('h-[22.75px]', 'w-full')}
-        {line('h-[22.75px]', 'w-2/3')}
-      </div>
-      <div className="mt-3">{line('h-4', 'w-48')}</div>
-      <div className="mt-4 flex gap-2" aria-hidden="true">
-        <div className={`h-8 w-24 rounded-tight [@media(pointer:coarse)]:h-10 ${bar}`} />
-        <div className={`h-8 w-24 rounded-tight [@media(pointer:coarse)]:h-10 ${bar}`} />
-      </div>
+    <div className="grid w-max grid-cols-[repeat(10,6px)] gap-[3px]" aria-hidden="true">
+      {Array.from({ length: 30 }, (_, i) => (
+        <span key={i} className="h-1.5 w-1.5 animate-pixel bg-fg" style={{ animationDelay: `${((i * 7) % 30) * 40}ms` }} />
+      ))}
+    </div>
+  );
+}
+
+// Placeholder for a result cell while Gemini writes it. `status` says what's being written.
+export function SkeletonCard({ status }: { status?: ReactNode }) {
+  return (
+    <Card as="div" density="cell" className="min-h-[220px] justify-center gap-4 lg:min-h-[360px]">
+      <PixelLoader />
+      {status && <p role="status" className="text-[13px] text-muted">{status}</p>}
     </Card>
   );
 }

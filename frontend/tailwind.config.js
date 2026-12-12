@@ -55,6 +55,8 @@ export default {
       },
       keyframes: {
         shimmer: { from: { backgroundPosition: '200% 0' }, to: { backgroundPosition: '-200% 0' } },
+        // A dot lights up, then dims in one step: the loader reads as a dot-matrix display, not a fade.
+        pixel: { '0%': { opacity: '1' }, '35%, 100%': { opacity: '0.12' } },
         'slide-in': { from: { transform: 'translateX(24px)', opacity: '0' }, to: { transform: 'translateX(0)', opacity: '1' } },
         'fade-in': { from: { opacity: '0' }, to: { opacity: '1' } },
         rise: { from: { opacity: '0', transform: 'translateY(8px)' }, to: { opacity: '1', transform: 'translateY(0)' } },
@@ -67,6 +69,7 @@ export default {
       },
       animation: {
         shimmer: 'shimmer 1.6s linear infinite',
+        pixel: 'pixel 1.2s steps(1, end) infinite',
         'slide-in': `slide-in 320ms ${ease}`,
         'fade-in': `fade-in 200ms ${ease}`,
         rise: `rise 360ms ${ease} both`,

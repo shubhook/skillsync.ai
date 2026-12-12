@@ -95,7 +95,7 @@ function AppContent() {
             onTryExample={tryExample}
           />
         ) : (
-          <div className="frame-section px-4 pb-16 pt-6 sm:px-6 lg:px-10 lg:pt-12">
+          <div className="frame-section">
             <ErrorBoundary onReset={() => generator.clearBatches()}>
               <IdeasPage ref={resultsHeadingRef} search={window.location.search} generator={generator} onClear={clearHistory} />
             </ErrorBoundary>

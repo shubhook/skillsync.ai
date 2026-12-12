@@ -1,4 +1,4 @@
-import { forwardRef, useEffect, useMemo, useRef, useState } from 'react';
+import { forwardRef, Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import Results from '../components/Results';
 import Action from '../components/ui/Action';
 import type { Generator } from '../hooks/useGenerator';
@@ -54,15 +54,27 @@ const IdeasPage = forwardRef<HTMLHeadingElement, IdeasPageProps>(function IdeasP
     generate(techs, preferences);
   };
 
+  const pad = 'px-4 sm:px-6 lg:px-10';
+
   return (
     <>
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-4 animate-rise">
-        <div className="min-w-0">
-          <p className="text-[13px] text-muted">Ideas for</p>
-          <p className="text-[22px] font-semibold leading-snug tracking-[-0.02em] text-fg [overflow-wrap:anywhere]">
-            {techs.length ? techs.map((t) => t.name).join(' / ') : 'No stack yet'}
-          </p>
-        </div>
+      <div className={`flex flex-wrap items-end justify-between gap-4 pb-6 pt-8 lg:pt-10 ${pad}`}>
+        {/* Focus lands here after a run finishes, so screen readers start at the stack. */}
+        <h1 ref={headingRef} tabIndex={-1} className="min-w-0 focus:outline-none">
+          <span className="block text-[13px] font-normal text-muted">Ideas for</span>
+          <span className="block text-[22px] font-semibold leading-snug tracking-[-0.02em] text-fg [overflow-wrap:break-word]">
+            {techs.length
+              ? techs.map((t, i) => (
+                  <Fragment key={t.name}>
+                    {/* Real spaces around the slash, so lines break between names, never inside one. */}
+                    {i > 0 && <> <span className="font-normal text-border-strong" aria-hidden="true">/</span> </>}
+                    {t.name}
+                  </Fragment>
+                ))
+              : 'No stack yet'}
+            {preferences.level && <span className="ml-2 whitespace-nowrap text-sm font-normal tracking-normal text-muted">{preferences.level}</span>}
+          </span>
+        </h1>
         <div className="flex gap-2">
           <Action as="a" variant="ghost" href={editHref} onClick={onLinkClick}>Edit stack</Action>
           <Action variant="solid" onClick={newIdeas} disabled={!!pending || techs.length === 0} className="!h-8 [@media(pointer:coarse)]:!h-10">
@@ -72,33 +84,37 @@ const IdeasPage = forwardRef<HTMLHeadingElement, IdeasPageProps>(function IdeasP
       </div>
 
       {showReused && (
-        <div role="status" className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-mid bg-surface-2 px-4 py-3 text-sm text-fg">
+        <div role="status" className={`flex flex-wrap items-center justify-between gap-3 border-t border-border bg-surface-2 py-3 text-sm text-fg ${pad}`}>
           <span>You ran this exact stack earlier, so these are the same ideas. Nothing was sent to Gemini.</span>
           <Action variant="ghost" onClick={newIdeas}>Get new ones</Action>
         </div>
       )}
 
       {techs.length > 0 || pending ? (
-        <Results
-          ref={headingRef}
-          batches={batches}
-          activeBatchId={activeBatchId}
-          pending={pending}
-          refining={generator.refining}
-          error={generator.error}
-          completedCount={generator.completedCount}
-          onSelectBatch={(id) => {
-            setReusedId(null);
-            setActiveBatchId(id);
-          }}
-          onRefine={generator.refine}
-          onRetry={newIdeas}
-          onDismissError={generator.dismissError}
-          onClear={onClear}
-        />
+        <>
+          <Results
+            batches={batches}
+            activeBatchId={activeBatchId}
+            pending={pending}
+            refining={generator.refining}
+            error={generator.error}
+            completedCount={generator.completedCount}
+            onSelectBatch={(id) => {
+              setReusedId(null);
+              setActiveBatchId(id);
+            }}
+            onRefine={generator.refine}
+            onRetry={newIdeas}
+            onDismissError={generator.dismissError}
+            onClear={onClear}
+          />
+          {batches.length === 0 && !pending && !generator.error && (
+            <p className={`frame-section py-16 text-center text-muted ${pad}`}>No ideas for this stack yet. Press New ideas to ask Gemini for three.</p>
+          )}
+        </>
       ) : (
-        <div className="py-16 text-center text-muted">
-          <p>No ideas yet. Pick a stack and press Generate.</p>
+        <div className={`frame-section py-16 text-center text-muted ${pad}`}>
+          <p>No ideas yet. Pick a stack and press Get three ideas.</p>
           <Action as="a" variant="ghost" href="/" onClick={onLinkClick} className="mt-4">Pick a stack</Action>
         </div>
       )}

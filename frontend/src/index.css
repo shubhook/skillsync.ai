@@ -225,6 +225,14 @@
   .card[data-density='compact'] {
     @apply p-4;
   }
+  /* A cell of the framed idea grid: lines on the right and bottom only, so a row of
+     cells shares single 1px dividers. The grid sits -1px right and bottom so the
+     last column and row land on the frame's own lines. */
+  .card[data-density='cell'] {
+    @apply flex flex-col bg-bg p-6 lg:p-7;
+    border-width: 0 1px 1px 0;
+    border-radius: 0;
+  }
 
   /* ---- Segmented: 32px track, same box as icon and ghost actions. ---- */
   .segmented {
@@ -308,6 +316,10 @@
   }
   .animate-shimmer {
     animation: none;
+  }
+  .animate-pixel {
+    animation: none;
+    opacity: 0.35;
   }
   .action:active:not(:disabled) {
     transform: none;

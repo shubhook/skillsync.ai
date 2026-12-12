@@ -1,6 +1,6 @@
-import { forwardRef, Fragment, KeyboardEvent, useEffect, useRef, useState } from 'react';
-import { SAMPLE_PROJECT } from '../data/catalog';
+import { Fragment, useEffect, useState } from 'react';
 import type { PendingBatch } from '../hooks/useGenerator';
+import { timeAgo } from '../lib/timeAgo';
 import type { Batch, RefineDirection, ResultProject } from '../types';
 import ProjectCard, { SkeletonCard } from './ProjectCard';
 import Action from './ui/Action';
@@ -20,27 +20,41 @@ interface ResultsProps {
   onClear: () => void;
 }
 
-function useElapsedSeconds(startedAt: number | undefined) {
+const REFINE_STATUS: Record<RefineDirection, string> = {
+  similar: 'Writing a similar idea…',
+  easier: 'Writing an easier version…',
+  harder: 'Writing a harder version…',
+};
+
+// Ticks once a second while `active`, for the elapsed counter and the run chips' "4 min ago".
+function useNow(active: boolean, intervalMs: number) {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
-    if (!startedAt) return;
-    const timer = window.setInterval(() => setNow(Date.now()), 1000);
+    if (!active) return;
+    setNow(Date.now());
+    const timer = window.setInterval(() => setNow(Date.now()), intervalMs);
     return () => window.clearInterval(timer);
-  }, [startedAt]);
-  return startedAt ? Math.max(0, Math.round((now - startedAt) / 1000)) : 0;
+  }, [active, intervalMs]);
+  return now;
 }
 
-const batchLabel = (batch: Batch) => batch.techs.slice(0, 3).map((t) => t.name).join(', ') + (batch.techs.length > 3 ? '…' : '');
+const fullRunLabel = (batch: Batch) =>
+  batch.techs.map((t) => t.name).join(', ') + (batch.preferences.level ? `, ${batch.preferences.level}` : '');
 
-// Right column. The heading is focusable so the page can move focus here after generating.
-const Results = forwardRef<HTMLHeadingElement, ResultsProps>(function Results(
-  { batches, activeBatchId, pending, refining, error, completedCount, onSelectBatch, onRefine, onRetry, onDismissError, onClear },
-  headingRef,
-) {
-  const elapsed = useElapsedSeconds(pending?.startedAt);
-  const tablistRef = useRef<HTMLDivElement>(null);
-  const activeIndex = batches.findIndex((b) => b.id === activeBatchId);
-  const activeBatch = pending ? null : batches[activeIndex] ?? batches.at(-1) ?? null;
+// First three techs and a count, so a long stack still leaves room for the time.
+const runLabel = (batch: Batch) => {
+  const names = batch.techs.slice(0, 3).map((t) => t.name).join(', ');
+  const more = batch.techs.length > 3 ? ` +${batch.techs.length - 3}` : '';
+  return names + more + (batch.preferences.level ? `, ${batch.preferences.level}` : '');
+};
+
+// The ideas grid: three framed cells per run, the error row above it, and earlier runs below.
+export default function Results({
+  batches, activeBatchId, pending, refining, error, completedCount, onSelectBatch, onRefine, onRetry, onDismissError, onClear,
+}: ResultsProps) {
+  const now = useNow(true, pending ? 1000 : 30_000);
+  const elapsed = pending ? Math.max(0, Math.round((now - pending.startedAt) / 1000)) : 0;
+  const activeBatch = pending ? null : batches.find((b) => b.id === activeBatchId) ?? batches.at(-1) ?? null;
   const [announcement, setAnnouncement] = useState('');
 
   useEffect(() => {
@@ -48,81 +62,18 @@ const Results = forwardRef<HTMLHeadingElement, ResultsProps>(function Results(
       const n = batches.at(-1)?.projects.length ?? 0;
       setAnnouncement(`${n} new ${n === 1 ? 'idea' : 'ideas'} ready.`);
     }
-    // Only announce when a batch finishes, not when tabs change.
+    // Only announce when a batch finishes, not when runs are switched.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [completedCount]);
 
-  const onTabKeyDown = (e: KeyboardEvent, index: number) => {
-    const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
-    if (!step) return;
-    e.preventDefault();
-    const next = (index + step + batches.length) % batches.length;
-    onSelectBatch(batches[next].id);
-    tablistRef.current?.querySelectorAll<HTMLElement>('[role="tab"]')[next]?.focus();
-  };
-
-  // With many batches the tab row scrolls. Keep the selected (or pending) tab visible.
-  useEffect(() => {
-    // Scrolls only the tab row; scrollIntoView would also scroll the page on mobile.
-    const list = tablistRef.current;
-    const tab = list?.querySelector<HTMLElement>('[aria-selected="true"]');
-    if (!list || !tab) return;
-    const left = tab.offsetLeft - list.offsetLeft;
-    if (left < list.scrollLeft) list.scrollLeft = left - 4;
-    else if (left + tab.offsetWidth > list.scrollLeft + list.clientWidth) list.scrollLeft = left + tab.offsetWidth - list.clientWidth + 4;
-  }, [activeBatch?.id, pending]);
-
-  const isEmpty = batches.length === 0 && !pending;
+  const pad = 'px-4 sm:px-6 lg:px-10';
 
   return (
-    <section aria-labelledby="results-heading" className="min-w-0 animate-rise [animation-delay:60ms]">
-      {/* Min height matches the Clear history button (32px, 40px on touch) so the row doesn't grow when it appears. */}
-      <div className="mb-1 flex min-h-8 flex-wrap items-center justify-between gap-3 [@media(pointer:coarse)]:min-h-10">
-        <h2 id="results-heading" ref={headingRef} tabIndex={-1} className="text-[17px] font-medium text-fg focus:outline-none">
-          {isEmpty ? 'What you get' : 'Ideas'}
-        </h2>
-        {/* Stays in place (disabled) while a batch is writing instead of disappearing. */}
-        {batches.length > 0 && (
-          <Action variant="ghost" onClick={onClear} disabled={!!pending}>Clear history</Action>
-        )}
-      </div>
-
+    <section aria-label="Ideas" className="min-w-0">
       <p className="sr-only" aria-live="polite">{announcement}</p>
 
-      {(batches.length > 1 || (pending && batches.length > 0)) && (
-        <div ref={tablistRef} role="tablist" aria-label="Batches" className="-mx-1 mb-3 mt-3 flex gap-2 overflow-x-auto overscroll-x-contain p-1">
-          {batches.map((batch, i) => {
-            const selected = !pending && batch.id === activeBatch?.id;
-            return (
-              <Action
-                key={batch.id}
-                variant="ghost"
-                role="tab"
-                id={`tab-${batch.id}`}
-                aria-selected={selected}
-                aria-controls="batch-panel"
-                tabIndex={selected ? 0 : -1}
-                disabled={!!pending}
-                onClick={() => onSelectBatch(batch.id)}
-                onKeyDown={(e) => onTabKeyDown(e, i)}
-                title={batchLabel(batch)}
-                className="flex-none"
-              >
-                Batch {i + 1}
-              </Action>
-            );
-          })}
-          {pending && (
-            <Action as="span" variant="ghost" role="tab" aria-selected="true" aria-controls="batch-panel" className="flex-none">
-              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-accent" aria-hidden="true" />
-              Batch {batches.length + 1}
-            </Action>
-          )}
-        </div>
-      )}
-
       {error && (
-        <div role="alert" className="mb-4 mt-3 flex items-center gap-3 rounded-mid border border-danger/30 bg-danger/5 py-2 pl-3 pr-2 text-sm">
+        <div role="alert" className={`flex items-center gap-3 border-t border-border bg-danger/5 py-3 text-sm ${pad}`}>
           <AlertIcon className="h-4 w-4 flex-none text-danger" />
           <p className="flex-1 text-fg">{error}</p>
           <Action variant="ghost" onClick={onRetry} className="flex-none">
@@ -134,61 +85,77 @@ const Results = forwardRef<HTMLHeadingElement, ResultsProps>(function Results(
         </div>
       )}
 
-      <div id="batch-panel" role={batches.length > 1 || pending ? 'tabpanel' : undefined} aria-labelledby={activeBatch && batches.length > 1 ? `tab-${activeBatch.id}` : undefined} className="space-y-4">
-        {pending && (
-          <>
-            <p role="status" className="flex items-center gap-2 text-[13px] text-muted">
-              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-accent" aria-hidden="true" />
-              Writing {pending.count} ideas
-              <span className="font-mono text-xs tabular-nums text-faint">{elapsed}s</span>
-            </p>
-            {Array.from({ length: pending.count }, (_, i) => <SkeletonCard key={i} />)}
-          </>
-        )}
-
-        {activeBatch && (
-          <>
-            <p className="text-[13px] text-muted [overflow-wrap:anywhere]">
-              For {activeBatch.techs.map((t) => t.name).join(', ')}
-              {activeBatch.preferences.level && ` · ${activeBatch.preferences.level}`}
-              {activeBatch.preferences.interests.length > 0 && ` · ${activeBatch.preferences.interests.join(', ')}`}
-              <span className="text-faint"> · Written by Gemini. Check the details before you start.</span>
-            </p>
-            {activeBatch.projects.map((project) => (
-              <Fragment key={project.id}>
-                <ProjectCard
-                  mode="result"
-                  project={project}
-                  refining={refining[project.id]}
-                  onRefine={(direction) => onRefine(activeBatch.id, project, direction)}
-                />
-                {/* The variation lands right after its source card, so hold that slot while it's written. */}
-                {refining[project.id] && (
-                  <SkeletonCard
-                    status={
+      {(pending || activeBatch) && (
+        <div className="frame-section">
+          {/* -1px right and bottom: each cell draws its right and bottom line, and the
+              last column and row fall on the frame's own lines instead of doubling them. */}
+          <div id="batch-panel" className="-mb-px -mr-px grid sm:grid-cols-2 lg:grid-cols-3">
+            {pending &&
+              Array.from({ length: pending.count }, (_, i) => (
+                <SkeletonCard
+                  key={i}
+                  status={
+                    i === 0 && (
                       <>
-                        <span className="h-3 w-3 animate-spin rounded-full border-[1.5px] border-current border-t-transparent" aria-hidden="true" />
-                        Writing {refining[project.id] === 'similar' ? 'a similar idea' : `an ${refining[project.id]} version`}…
+                        Asking Gemini for {pending.count} ideas
+                        <span className="ml-2 font-mono text-xs tabular-nums text-faint">{elapsed}s</span>
                       </>
-                    }
+                    )
+                  }
+                />
+              ))}
+
+            {activeBatch?.projects.map((project, i) => (
+              <Fragment key={project.id}>
+                <div className="grid min-w-0 grid-cols-1 animate-rise" style={{ animationDelay: `${Math.min(i, 5) * 60}ms` }}>
+                  <ProjectCard
+                    mode="result"
+                    project={project}
+                    refining={refining[project.id]}
+                    onRefine={(direction) => onRefine(activeBatch.id, project, direction)}
                   />
-                )}
+                </div>
+                {/* The variation lands right after its source, so hold that cell while it's written. */}
+                {refining[project.id] && <SkeletonCard status={REFINE_STATUS[refining[project.id]]} />}
               </Fragment>
             ))}
-          </>
-        )}
+          </div>
+        </div>
+      )}
 
-        {isEmpty && (
-          <>
-            <p className="text-[13px] text-muted">
-              Add a few technologies and generate. Gemini writes three ideas like this one, with what you'll learn and links to start.
-            </p>
-            <ProjectCard mode="sample" project={SAMPLE_PROJECT} />
-          </>
-        )}
-      </div>
+      {batches.length > 0 && (
+        <div className={`frame-section flex flex-col gap-4 py-6 ${pad}`}>
+          {batches.length > 1 && (
+            <div>
+              <p className="mb-3 text-[13px] text-muted">Earlier runs this session</p>
+              <ul className="flex flex-wrap gap-2">
+                {[...batches].reverse().map((batch) => {
+                  const selected = !pending && batch.id === activeBatch?.id;
+                  return (
+                    <li key={batch.id} className="min-w-0 max-w-full">
+                      <button
+                        type="button"
+                        aria-pressed={selected}
+                        disabled={!!pending}
+                        onClick={() => onSelectBatch(batch.id)}
+                        title={fullRunLabel(batch)}
+                        className="h-8 max-w-full truncate rounded-full border border-border px-3 text-[13px] text-muted transition-[transform,color,border-color] duration-150 ease-out-soft hover:text-fg active:scale-[0.97] disabled:opacity-50 aria-pressed:border-fg aria-pressed:text-fg [@media(pointer:coarse)]:h-10"
+                      >
+                        {runLabel(batch)} · {timeAgo(batch.createdAt, now)}
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          )}
+          <div className="flex flex-wrap items-center justify-between gap-3 text-[13px] text-faint">
+            <p>Written by Gemini. Check the details before you start.</p>
+            {/* Stays in place (disabled) while a run is writing instead of disappearing. */}
+            <Action variant="ghost" onClick={onClear} disabled={!!pending}>Clear history</Action>
+          </div>
+        </div>
+      )}
     </section>
   );
-});
-
-export default Results;
+}
