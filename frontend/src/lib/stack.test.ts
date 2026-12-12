@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addTech, MAX_TECHS, normalizeTechName, resolveTech, searchCatalog, techsFromNames, toDataset } from './stack';
+import { addTech, addTechs, MAX_TECHS, normalizeTechName, resolveTech, searchCatalog, techsFromNames, toDataset } from './stack';
 
 describe('resolveTech', () => {
   it('matches catalog entries case-insensitively and keeps their category', () => {
@@ -62,5 +62,19 @@ describe('toDataset', () => {
     expect(toDataset(techsFromNames(['Go', 'Rust', 'Redis', 'Elixir']))).toEqual({
       language: 'Go,Rust', framework: '', database: 'Redis', others: 'Elixir',
     });
+  });
+});
+
+describe('addTechs', () => {
+  it('adds each comma-separated name and keeps catalog spelling', () => {
+    const { techs, error } = addTechs([], 'postgresql, Bun ,hono');
+    expect(techs.map((t) => t.name)).toEqual(['PostgreSQL', 'Bun', 'hono']);
+    expect(error).toBe('');
+  });
+
+  it('keeps the names that pass and reports the first failure', () => {
+    const { techs, error } = addTechs([{ name: 'Go', category: 'language' }], 'go, Rust');
+    expect(techs.map((t) => t.name)).toEqual(['Go', 'Rust']);
+    expect(error).toBe('Go is already in your stack.');
   });
 });

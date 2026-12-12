@@ -14,7 +14,7 @@ export default function Footer() {
   const { preference, setPreference } = useTheme();
 
   return (
-    <footer className="frame-section pb-[calc(8rem+env(safe-area-inset-bottom,0px))] pt-6 lg:pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))]">
+    <footer className="frame-section pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] pt-6">
       <div className="flex flex-col items-start justify-between gap-4 px-4 sm:flex-row sm:items-center sm:px-6 lg:px-10">
         <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
           <a href="https://github.com/shubhook/skillsync.ai" target="_blank" rel="noopener noreferrer" className={linkClass}>

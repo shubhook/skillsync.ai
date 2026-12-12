@@ -21,7 +21,10 @@ export const CATALOG: Tech[] = [
   ...group('others', ['Docker', 'Kubernetes', 'AWS', 'Google Cloud', 'Vercel', 'Git', 'GitHub Actions', 'REST API', 'GraphQL', 'WebSockets', 'Stripe', 'LLM APIs']),
 ];
 
-// Shown while the stack is empty. One click fills the stack and generates.
+// The tiles on the landing page. Anything else comes from the Add a tech field.
+export const POPULAR_TECHS = ['React.js', 'TypeScript', 'Next.js', 'Node.js', 'Python', 'Go', 'Rust', 'PostgreSQL', 'Redis', 'Supabase', 'Docker'];
+
+// Under the tiles. One click fills the stack and generates.
 export const EXAMPLE_STACKS: { label: string; techs: string[] }[] = [
   { label: 'React + Node + Postgres', techs: ['React.js', 'Node.js', 'PostgreSQL'] },
   { label: 'Python + FastAPI + Redis', techs: ['Python', 'FastAPI', 'Redis'] },

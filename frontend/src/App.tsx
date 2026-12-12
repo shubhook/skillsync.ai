@@ -84,21 +84,22 @@ function AppContent() {
       <Navbar route={route} onOpenBookmarks={() => setBookmarksOpen(true)} />
       <BookmarksDrawer open={bookmarksOpen} onClose={() => setBookmarksOpen(false)} />
 
-      <main id="main" className="frame frame-section flex-1 px-4 pb-16 pt-6 sm:px-6 lg:px-10 lg:pt-12">
+      <main id="main" className="frame flex-1">
         {route === 'home' ? (
           <HomePage
             techs={techs}
             preferences={preferences}
-            generating={!!generator.pending}
             onTechsChange={setTechs}
             onPreferencesChange={setPreferences}
             onGenerate={() => showIdeas()}
             onTryExample={tryExample}
           />
         ) : (
-          <ErrorBoundary onReset={() => generator.clearBatches()}>
-            <IdeasPage ref={resultsHeadingRef} search={window.location.search} generator={generator} onClear={clearHistory} />
-          </ErrorBoundary>
+          <div className="frame-section px-4 pb-16 pt-6 sm:px-6 lg:px-10 lg:pt-12">
+            <ErrorBoundary onReset={() => generator.clearBatches()}>
+              <IdeasPage ref={resultsHeadingRef} search={window.location.search} generator={generator} onClear={clearHistory} />
+            </ErrorBoundary>
+          </div>
         )}
       </main>
 

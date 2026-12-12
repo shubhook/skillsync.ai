@@ -1,10 +1,9 @@
-import BuilderPanel from '../components/BuilderPanel';
+import StackBuilder from '../components/StackBuilder';
 import type { Preferences, Tech } from '../types';
 
 interface HomePageProps {
   techs: Tech[];
   preferences: Preferences;
-  generating: boolean;
   onTechsChange: (techs: Tech[]) => void;
   onPreferencesChange: (preferences: Preferences) => void;
   onGenerate: () => void;
@@ -15,15 +14,15 @@ interface HomePageProps {
 export default function HomePage(props: HomePageProps) {
   return (
     <>
-      <div className="mb-6 max-w-xl animate-rise lg:mb-8">
-        <h1 className="text-[28px] font-semibold leading-tight tracking-[-0.03em] text-fg sm:text-[32px]">Find your next project</h1>
-        <p className="mt-2 text-[15px] text-muted">
-          Three project ideas for the stack you already know, each with a difficulty, a time estimate and links to start.
-        </p>
-      </div>
-      <div className="max-w-md">
-        <BuilderPanel {...props} />
-      </div>
+      <section className="frame-section px-4 py-9 sm:px-6 lg:px-10 lg:py-11">
+        <div className="max-w-xl animate-rise">
+          <h1 className="text-[32px] font-semibold leading-tight tracking-[-0.035em] text-fg sm:text-[40px]">Build what you know.</h1>
+          <p className="mt-3 text-[17px] text-muted">
+            Pick the tools you already use. SkillSync suggests three projects sized to your level, each with a time estimate and a README to start from.
+          </p>
+        </div>
+      </section>
+      <StackBuilder {...props} />
     </>
   );
 }
