@@ -1,5 +1,6 @@
 import { Fragment, useEffect, useState } from 'react';
-import type { PendingBatch } from '../hooks/useGenerator';
+import type { PendingBatch, RateLimit } from '../hooks/useGenerator';
+import { formatWait } from '../lib/rateLimit';
 import { timeAgo } from '../lib/timeAgo';
 import type { Batch, RefineDirection, ResultProject } from '../types';
 import ProjectCard, { SkeletonCard } from './ProjectCard';
@@ -12,6 +13,7 @@ interface ResultsProps {
   pending: PendingBatch | null;
   refining: Record<string, RefineDirection>;
   error: string | null;
+  rateLimit: RateLimit | null;
   completedCount: number;
   onSelectBatch: (id: string) => void;
   onRefine: (batchId: string, project: ResultProject, direction: RefineDirection) => void;
@@ -50,9 +52,12 @@ const runLabel = (batch: Batch) => {
 
 // The ideas grid: three framed cells per run, the error row above it, and earlier runs below.
 export default function Results({
-  batches, activeBatchId, pending, refining, error, completedCount, onSelectBatch, onRefine, onRetry, onDismissError, onClear,
+  batches, activeBatchId, pending, refining, error, rateLimit, completedCount, onSelectBatch, onRefine, onRetry, onDismissError, onClear,
 }: ResultsProps) {
-  const now = useNow(true, pending ? 1000 : 30_000);
+  const now = useNow(true, pending || rateLimit ? 1000 : 30_000);
+  const waitLeft = rateLimit ? Math.max(0, Math.ceil((rateLimit.until - now) / 1000)) : 0;
+  // Announced once when the limit hits and once when it lifts, not every tick.
+  const [waitAnnouncement, setWaitAnnouncement] = useState('');
   const elapsed = pending ? Math.max(0, Math.round((now - pending.startedAt) / 1000)) : 0;
   const activeBatch = pending ? null : batches.find((b) => b.id === activeBatchId) ?? batches.at(-1) ?? null;
   const [announcement, setAnnouncement] = useState('');
@@ -68,9 +73,37 @@ export default function Results({
 
   const pad = 'px-4 sm:px-6 lg:px-10';
 
+  const waiting = waitLeft > 0;
+  useEffect(() => {
+    if (!rateLimit) return setWaitAnnouncement('');
+    setWaitAnnouncement(waiting ? `${rateLimit.message} Retry turns on in ${formatWait(waitLeft)}.` : 'You can run it again now.');
+    // Only when the limit starts or lifts. waitLeft changes every second.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rateLimit, waiting]);
+
   return (
     <section aria-label="Ideas" className="min-w-0">
       <p className="sr-only" aria-live="polite">{announcement}</p>
+
+      {rateLimit && (
+        <div className={`flex flex-wrap items-center justify-between gap-3 border-t border-border bg-surface-2 py-3 text-sm ${pad}`}>
+          <p className="sr-only" role="status">{waitAnnouncement}</p>
+          {/* The visible copy ticks every second, so it's hidden from screen readers; the status above speaks instead. */}
+          <p className="text-fg" aria-hidden="true">
+            {waiting ? (
+              <>
+                {rateLimit.message} Try again in <span className="font-mono tabular-nums">{formatWait(waitLeft)}</span>.
+              </>
+            ) : (
+              'You can run it again now.'
+            )}
+            {activeBatch && <span className="text-muted"> Your last ideas are still below.</span>}
+          </p>
+          <Action variant="ghost" onClick={onRetry} disabled={waiting || !!pending} className="flex-none">
+            <RefreshIcon className="h-4 w-4 text-muted" /> Retry
+          </Action>
+        </div>
+      )}
 
       {error && (
         <div role="alert" className={`flex items-center gap-3 border-t border-border bg-danger/5 py-3 text-sm ${pad}`}>

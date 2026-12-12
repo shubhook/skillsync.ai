@@ -30,6 +30,8 @@ app.use(cors({
   },
   methods: ['GET', 'POST'],
   allowedHeaders: ['Content-Type'],
+  // Lets the app read how long to wait after a 429 and show a countdown.
+  exposedHeaders: ['Retry-After', 'RateLimit-Reset'],
 }));
 
 app.use(express.json({ limit: '10kb' }));
@@ -53,7 +55,7 @@ const aiLimiter = rateLimit({
   windowMs: 60 * 1000, // 1 minute window
   max: 5, // Max 5 requests per minute per IP
   message: {
-    error: 'Rate limit exceeded. You can only generate 5 project suggestions per minute.',
+    error: "You've used this minute's 5 runs.",
     retryAfter: '1 minute'
   },
   standardHeaders: true,
@@ -66,7 +68,7 @@ const aiHourlyLimiter = rateLimit({
   windowMs: 60 * 60 * 1000, // 1 hour window
   max: 30, // Max 30 requests per hour per IP
   message: {
-    error: 'Hourly rate limit exceeded. You can only generate 30 project suggestions per hour.',
+    error: "You've used this hour's 30 runs.",
     retryAfter: '1 hour'
   },
   standardHeaders: true,

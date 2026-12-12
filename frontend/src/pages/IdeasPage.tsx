@@ -77,7 +77,7 @@ const IdeasPage = forwardRef<HTMLHeadingElement, IdeasPageProps>(function IdeasP
         </h1>
         <div className="flex gap-2">
           <Action as="a" variant="ghost" href={editHref} onClick={onLinkClick}>Edit stack</Action>
-          <Action variant="solid" onClick={newIdeas} disabled={!!pending || techs.length === 0} className="!h-8 [@media(pointer:coarse)]:!h-10">
+          <Action variant="solid" onClick={newIdeas} disabled={!!pending || generator.limited || techs.length === 0} className="!h-8 [@media(pointer:coarse)]:!h-10">
             New ideas
           </Action>
         </div>
@@ -98,6 +98,7 @@ const IdeasPage = forwardRef<HTMLHeadingElement, IdeasPageProps>(function IdeasP
             pending={pending}
             refining={generator.refining}
             error={generator.error}
+            rateLimit={generator.rateLimit}
             completedCount={generator.completedCount}
             onSelectBatch={(id) => {
               setReusedId(null);
@@ -108,7 +109,7 @@ const IdeasPage = forwardRef<HTMLHeadingElement, IdeasPageProps>(function IdeasP
             onDismissError={generator.dismissError}
             onClear={onClear}
           />
-          {batches.length === 0 && !pending && !generator.error && (
+          {batches.length === 0 && !pending && !generator.error && !generator.rateLimit && (
             <p className={`frame-section py-16 text-center text-muted ${pad}`}>No ideas for this stack yet. Press New ideas to ask Gemini for three.</p>
           )}
         </>
