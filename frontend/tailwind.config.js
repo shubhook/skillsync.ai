@@ -16,8 +16,8 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        sans: ['"Instrument Sans"', '"Instrument Sans Fallback"', 'system-ui', 'sans-serif'],
-        mono: ['"JetBrains Mono"', '"JetBrains Mono Fallback"', 'ui-monospace', 'monospace'],
+        sans: ['"Geist Variable"', '"Geist Fallback"', 'system-ui', 'sans-serif'],
+        mono: ['"Geist Mono Variable"', '"Geist Mono Fallback"', 'ui-monospace', 'monospace'],
       },
       colors: {
         bg: token('bg'),

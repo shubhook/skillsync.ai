@@ -75,9 +75,9 @@ function AppContent() {
       <Navbar onOpenBookmarks={() => setBookmarksOpen(true)} />
       <BookmarksDrawer open={bookmarksOpen} onClose={() => setBookmarksOpen(false)} />
 
-      <main id="main" className="mx-auto w-full max-w-page flex-1 px-4 pb-16 pt-6 sm:px-6 lg:pt-12">
+      <main id="main" className="frame frame-section flex-1 px-4 pb-16 pt-6 sm:px-6 lg:px-10 lg:pt-12">
         <div className="mb-6 max-w-xl animate-rise lg:mb-8">
-          <h1 className="text-[28px] font-medium leading-tight tracking-[-0.01em] text-fg sm:text-[32px]">Find your next project</h1>
+          <h1 className="text-[28px] font-semibold leading-tight tracking-[-0.03em] text-fg sm:text-[32px]">Find your next project</h1>
           <p className="mt-2 text-[15px] text-muted">
             Three project ideas for the stack you already know, each with a difficulty, a time estimate and links to start.
           </p>
@@ -116,7 +116,9 @@ function AppContent() {
         </div>
       </main>
 
-      <Footer />
+      <div className="frame">
+        <Footer />
+      </div>
       {import.meta.env.DEV && <DataToggle />}
     </div>
   );
